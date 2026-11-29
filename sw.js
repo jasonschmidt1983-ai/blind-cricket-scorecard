@@ -1,5 +1,5 @@
 /* Blind Cricket Live Scorer — offline support. Put this file next to index.html. Bump V when you change the file list. */
-const V='bc-scorer-v1';
+const V='bc-scorer-v2';
 const CORE=['./','./index.html','./manifest.webmanifest'];
 const CDN=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{
@@ -17,3 +17,9 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res})));
   }
 });
+
+/* Score alerts: show the alert, and open the live game when it is tapped. */
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
+  e.waitUntil(self.registration.showNotification(d.title||'Live score',{body:d.body||'',tag:d.tag||'bc-score',renotify:true,data:{url:d.url||self.registration.scope}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=(e.notification.data&&e.notification.data.url)||self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.startsWith(self.registration.scope)&&'focus' in c){c.navigate&&c.navigate(url);return c.focus()}}return self.clients.openWindow(url)}))});

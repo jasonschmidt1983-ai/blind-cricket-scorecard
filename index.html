@@ -118,6 +118,7 @@ body.hc #scHead{background:#000!important;border:3px solid #FFD400!important}
 .qr svg{width:100%;height:100%;display:block}
 #offBar{background:#FEF3C7;color:#92400E;font-weight:800;font-size:.8rem;padding:6px 14px;text-align:center;border-bottom:2px solid #F59E0B}
 body.hc #offBar{background:#000;color:#FFD400;border-color:#FFD400}
+.alOpt{display:flex;gap:8px;align-items:flex-start;padding:6px 0;min-height:44px;cursor:pointer}.alOpt input{width:20px;height:20px;margin-top:2px;flex-shrink:0}.alOpt small{color:var(--m)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -135,7 +136,7 @@ body.hc #offBar{background:#000;color:#FFD400;border-color:#FFD400}
   </div>
 </header>
 <div id="offBar" class="hide" role="status">📴 Offline — scores are saved on this device and will sync when you reconnect.</div>
-<div id="liveBar" class="hide"><span id="liveTxt"></span><button type="button" class="btns" style="padding:2px 8px;font-size:.72rem" onclick="copyLink()">🔗 Share link</button></div>
+<div id="liveBar" class="hide"><span id="liveTxt"></span><button type="button" class="btns hide" id="lbAlerts" style="padding:2px 8px;font-size:.72rem" onclick="openLive()">🔔 Alerts</button><button type="button" class="btns" style="padding:2px 8px;font-size:.72rem" onclick="copyLink()">🔗 Share link</button></div>
 
 <div class="wrap" role="main">
   <div id="p-score" class="panel">
@@ -325,10 +326,23 @@ body.hc #offBar{background:#000;color:#FFD400;border-color:#FFD400}
   </div>
   <div id="lvOn" class="hide">
     <div class="code" id="lvCode"></div>
+    <section id="lvAlerts" class="hide" aria-labelledby="lvAlertsH" style="margin:4px 0 12px;border-bottom:1.5px solid var(--b);padding-bottom:12px">
+      <h4 id="lvAlertsH" style="margin:0 0 4px">🔔 Score alerts on this phone</h4>
+      <p id="alHelp" style="font-size:.82rem;color:var(--m);margin:0 0 8px">Get an alert as the game happens. VoiceOver and TalkBack read alerts out when they arrive.</p>
+      <fieldset id="alLevels" style="border:0;padding:0;margin:0 0 8px"><legend style="font-weight:700;font-size:.85rem;margin-bottom:4px">How many alerts?</legend>
+        <label class="alOpt"><input type="radio" name="alLevel" value="over" checked> <span><b>Every over</b><br><small>Score after each over, plus wickets and milestones</small></span></label>
+        <label class="alOpt"><input type="radio" name="alLevel" value="key"> <span><b>Key moments</b><br><small>Wickets, 50s and 100s, end of each innings</small></span></label>
+        <label class="alOpt"><input type="radio" name="alLevel" value="result"> <span><b>Result only</b><br><small>One alert when the match ends</small></span></label>
+      </fieldset>
+      <button type="button" class="btnp" id="alOn" onclick="followAlerts()">Turn on score alerts</button>
+      <button type="button" class="btns hide" id="alOff" style="width:100%;margin-top:7px" onclick="unfollowAlerts()">Turn off score alerts</button>
+      <p id="alMsg" role="status" aria-live="polite" style="font-size:.82rem;margin:8px 0 0;min-height:1em"></p>
+    </section>
     <button type="button" class="qr" id="lvQR" onclick="this.classList.toggle('xl')" aria-label="QR code for spectators. Tap to enlarge."></button>
     <p id="lvRole" style="font-size:.82rem;color:var(--m);margin:0 0 10px"></p>
     <button type="button" class="btnp" onclick="copyLink()">🔗 Copy spectator link</button>
     <button type="button" class="btns hide" id="lvShare" style="width:100%;margin-top:7px" onclick="shareLink()">📤 Share…</button>
+    <p id="alScorer" class="hide" role="status" aria-live="polite" style="font-size:.8rem;color:var(--m);margin:8px 0 0"></p>
     <button type="button" class="btns" style="width:100%;margin-top:7px;color:var(--no);border-color:var(--no)" onclick="leaveLive()">Leave / End live game</button>
   </div>
   <p id="lvMsg" style="font-size:.8rem;color:var(--no);min-height:1em"></p>
@@ -376,13 +390,13 @@ function authMsg(e){const m=(e.code||'')+' '+(e.message||'');if(/operation-not-a
 function dropLive(msg){REF=null;LIVE=false;CODE='';SE=false;try{localStorage.removeItem('bc_live')}catch(e){}status();render();lmsg(msg);say(msg,true)}
 function push(){if(!(LIVE&&!SPEC&&REF))return;if(AUTHON()&&!UID)return;const o={s:JSON.stringify(S),t:firebase.database.ServerValue.TIMESTAMP,title:S.title};if(UID)o.o=UID;
  REF.set(o).then(()=>{if(SE){SE=false;status()}}).catch(e=>{if(/permission_denied/i.test((e.code||'')+(e.message||'')))return dropLive('Another device is scoring this game, so live sync has stopped here.');SE=true;status();lmsg('Sync problem: '+e.message)})}
-function save(){if(SPEC)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push()}
+function save(){if(SPEC)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push();try{alertCheck()}catch(e){}}
 function lmsg(t){$('lvMsg').textContent=t}
 function fb(){if(!window.firebase){lmsg('Could not load Firebase — check your connection.');return null}
  if(!DB){firebase.initializeApp(firebaseConfig);DB=firebase.database();DB.ref('.info/connected').on('value',s=>{CONN=!!s.val();status()})}return DB}
 function newCode(){let c='';for(let i=0;i<5;i++)c+=AL[Math.random()*AL.length|0];return c}
 function createGame(){const d=fb();if(!d)return;const c=newCode();
- ensureAuth().then(()=>d.ref('games/'+c).once('value')).then(s=>{if(s.exists())return createGame();CODE=c;SPEC=false;LIVE=true;REF=d.ref('games/'+c);localStorage.setItem('bc_live',c);push();lmsg('');status();render()}).catch(e=>lmsg(authMsg(e)))}
+ ensureAuth().then(()=>d.ref('games/'+c).once('value')).then(s=>{if(s.exists())return createGame();CODE=c;SPEC=false;LIVE=true;REF=d.ref('games/'+c);localStorage.setItem('bc_live',c);push();lmsg('');status();render();regAlerts()}).catch(e=>lmsg(authMsg(e)))}
 function joinGame(c){const d=fb();if(!d)return;c=(c||$('joinCode').value).trim().toUpperCase();if(c.length<4)return lmsg('Enter the game code.');
  if(LIVE&&!SPEC)return lmsg('End your own live game first.');
  d.ref('games/'+c).once('value').then(s=>{if(!s.exists())return lmsg('No live game found with that code.');
@@ -390,9 +404,9 @@ function joinGame(c){const d=fb();if(!d)return;c=(c||$('joinCode').value).trim()
   PI=undefined;AK=null;REF.on('value',x=>{const v=x.val();if(!v){$('liveTxt').textContent='Game ended by the scorer';return}try{S=clean(JSON.parse(v.s));render();if(PI!==S.inn)splash();PI=S.inn}catch(e){}});
   closeM('mLive');goTab('score');status()}).catch(e=>lmsg('Firebase error: '+e.message))}
 function leaveLive(){if(!SPEC&&LIVE&&!confirm('End the live broadcast? Spectators will lose the feed.'))return;
- if(REF){if(SPEC)REF.off();else REF.remove().catch(()=>{})}REF=null;localStorage.removeItem('bc_live');
+ if(REF){if(SPEC)REF.off();else{REF.remove().catch(()=>{});endAlerts()}}REF=null;localStorage.removeItem('bc_live');
  if(SPEC){SPEC=false;AK=null;history.replaceState(null,'',location.pathname);load()}LIVE=false;CODE='';status();render();closeM('mLive')}
-function status(){const on=LIVE;$('liveBar').classList.toggle('hide',!on);$('btnLive').classList.toggle('on',on);$('btnLive').textContent=on?'📡 '+CODE:'📡 Live';
+function status(){const on=LIVE;alertUI();$('liveBar').classList.toggle('hide',!on);$('btnLive').classList.toggle('on',on);$('btnLive').textContent=on?'📡 '+CODE:'📡 Live';
  $('liveTxt').innerHTML=on?`<span class="dot"></span>LIVE · ${CODE} · ${SPEC?'Spectating':'Scoring'}${CONN?'':' · reconnecting…'}${SE?' · sync problem':''}`:'';
  $('lvOff').classList.toggle('hide',on);$('lvOn').classList.toggle('hide',!on);$('lvCode').textContent=CODE;
  $('lvRole').textContent=SPEC?'You are watching live. Scores update automatically.':(UID?'You are the scorer. Only this device can change the score. Spectators scan the QR code or use the link.':'You are the scorer. Spectators scan the QR code or use the link.');
@@ -419,7 +433,7 @@ function deliver(d){snap();const I=cur(),b=I.bat[I.sIdx],bw=I.bowl[I.bIdx];let t
  if(d.ph&&b.cls==='B1'&&b.runnerId&&I.runners[b.runnerId]){const R=I.runners[b.runnerId];R.phys+=d.ph;R.cred+=d.cr||0;R.for[b.name]=1}
  if(d.ph%2)[I.sIdx,I.nsIdx]=[I.nsIdx,I.sIdx];
  after()}
-function closeOver(){const I=cur(),bw=I.bowl[I.bIdx];if(I.vb>=6&&I.oruns===0)bw.maidens++;I.vb=0;I.otd=0;I.oruns=0;I.olog=[];[I.sIdx,I.nsIdx]=[I.nsIdx,I.sIdx];I.lastB=I.bIdx;I.need=true}
+function closeOver(){const I=cur(),bw=I.bowl[I.bIdx];I.oc=(I.oc||0)+1;OVERJUST={inn:S.inn,n:I.oc,runs:I.oruns,wk:I.olog.filter(x=>x==='W').length,bowler:bw?bw.name:''};if(I.vb>=6&&I.oruns===0)bw.maidens++;I.vb=0;I.otd=0;I.oruns=0;I.olog=[];[I.sIdx,I.nsIdx]=[I.nsIdx,I.sIdx];I.lastB=I.bIdx;I.need=true}
 function after(){const I=cur();if(!I.fin&&(I.vb>=6||(S.mode=='ncic'&&I.otd>=10)))closeOver();chk();save();render()}
 function chk(){const I=cur(),T=S.innings[0].runs,w=S.wkt-I.wkts;
  if(S.inn==1&&I.runs>T){I.fin=S.final=true;S.res=I.bn+' won by '+w+' wicket'+(w==1?'':'s')}
@@ -439,7 +453,7 @@ function openWkt(){if(!ok())return;const I=cur();
  $('wNext').innerHTML=n||'<option value="">— none left —</option>';$('mWkt').classList.add('open')}
 function subWkt(){closeM('mWkt');if(!ok())return;snap();const I=cur(),bi=+$('wBat').value,ty=$('wType').value,nx=$('wNext').value,b=I.bat[bi],bw=I.bowl[I.bIdx],ret=ty.startsWith('Retired'),cr=/^(Bowled|Caught|LBW|Stumped|Hit)/.test(ty);
  if(ty!='Retired - Not Out')I.wkts++;
- b.status=ty=='Retired - Not Out'?'retired not out':ty=='Retired - Out'?'retired out':ty+(cr?' b '+bw.name:'');
+ b.status=ty=='Retired - Not Out'?'retired not out':ty=='Retired - Out'?'retired out':ty+(cr?' b '+bw.name:'');WKTJUST={name:b.name,runs:b.runs,how:ty,bowler:cr?bw.name:''};
  if(!ret){b.balls++;bw.balls++;I.vb++;I.ovb++;I.otd++;I.olog.push('W');I.last='W';if(cr)bw.wickets++}
  if(nx!==''){const j=+nx,o=bi==I.sIdx?I.nsIdx:I.sIdx;I.bat[j].status='not out';I.bat[j].runnerId=I.bat[j].cls=='B1'?I.bat[o].id:'';if(bi==I.sIdx)I.sIdx=j;else I.nsIdx=j}
  after()}
@@ -545,6 +559,55 @@ function doInstall(){if(!DIP)return;DIP.prompt();DIP.userChoice.finally(()=>{DIP
 addEventListener('appinstalled',()=>$('instCard').classList.add('hide'));
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('instCard').classList.add('hide');
+
+/* ===== Score alerts (phone notifications through Boundary's Supabase alerts service) ===== */
+const SP_URL='https://hjtpfnodnnssisekyfkz.supabase.co/functions/v1/score-push',SP_KEY='sb_publishable_hIWrxeHEo81jb0TvqWKluQ_ljHRdo4p';
+let OVERJUST=null,WKTJUST=null,AQ=Promise.resolve();
+function sp(b){return fetch(SP_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:SP_KEY},body:JSON.stringify(b)}).then(r=>r.json().then(j=>({ok:r.ok,...j})).catch(()=>({ok:r.ok}))).catch(()=>({ok:false,error:'offline'}))}
+const tokK=()=>'bc_tok_'+CODE,sentK=()=>'bc_sent_'+CODE;
+function sentSet(){try{return new Set(JSON.parse(localStorage.getItem(sentK())||'[]'))}catch(e){return new Set()}}
+function saveSent(x){try{localStorage.setItem(sentK(),JSON.stringify([...x].slice(-400)))}catch(e){}}
+function mTitle(){const a=S.innings[0];return S.title||(a.bn+' v '+a.fn)}
+function scoreTxt(I){return I.bn+' '+I.runs+' for '+I.wkts+' ('+fO(I.ovb)+' overs)'}
+function chaseTxt(){if(S.inn!==1||S.final)return'';const I=cur(),need=S.innings[0].runs+1-I.runs,left=S.ov*6-I.ovb;return need>0?' '+I.bn+' need '+need+' from '+left+' balls.':''}
+/* Every event the scorer has already passed gets a key, so undo + re-score never sends twice. */
+function eventKeys(){const k=[];S.innings.forEach((I,ix)=>{if(!I)return;for(let w=1;w<=I.wkts;w++)k.push('w'+ix+'-'+w);[50,100,150,200,250,300].forEach(m=>{if(I.runs>=m)k.push('m'+ix+'-'+m)});(I.bat||[]).forEach(b=>[50,100].forEach(m=>{if(b.runs>=m)k.push('b'+ix+'-'+b.id+'-'+m)}));for(let o=1;o<=(I.oc||0);o++)k.push('o'+ix+'-'+o);if(I.fin)k.push('i'+ix)});if(S.final&&S.res)k.push('r');return k}
+function regAlerts(){if(!CODE||SPEC||localStorage.getItem(tokK()))return;const c=CODE;sp({action:'register',code:c,title:mTitle()}).then(r=>{if(r.token){localStorage.setItem('bc_tok_'+c,r.token);const x=sentSet();eventKeys().forEach(k=>x.add(k));saveSent(x);alertUI()}})}
+function endAlerts(){const t=localStorage.getItem(tokK());if(t)sp({action:'end',code:CODE,token:t});localStorage.removeItem(tokK());localStorage.removeItem(sentK())}
+function sendAlert(kind,body){const t=localStorage.getItem(tokK()),c=CODE;if(!t)return;const title=mTitle();
+ AQ=AQ.then(()=>sp({action:'notify',code:c,token:t,kind,title,body})).then(r=>{if(r&&r.followers!=null){const e=$('alScorer');if(e){e.textContent='Score alerts sent to '+r.sent+' phone'+(r.sent==1?'':'s')+'.'}}}).then(()=>new Promise(z=>setTimeout(z,2200)))}
+function alertCheck(){if(!LIVE||SPEC||!CODE)return;if(!localStorage.getItem(tokK())){regAlerts();OVERJUST=null;return}
+ const x=sentSet(),I=cur(),fresh=eventKeys().filter(k=>!x.has(k));const ov=OVERJUST;OVERJUST=null;const _w=WKTJUST;setTimeout(()=>{if(WKTJUST===_w)WKTJUST=null},0);if(!fresh.length)return;
+ const parts=[];let kind='over';
+ fresh.forEach(k=>{x.add(k);const [t,rest]=[k[0],k.slice(1)];
+  if(t==='w'&&rest.startsWith(S.inn+'-')){const w=WKTJUST;parts.push('Wicket. '+(w?w.name+' out for '+w.runs+', '+String(w.how).toLowerCase()+(w.bowler?', bowler '+w.bowler:'')+'. ':'')+scoreTxt(I)+'.');kind='key'}
+  else if(t==='m'&&rest.startsWith(S.inn+'-')){const m=+rest.split('-')[1],top=Math.max(...fresh.filter(z=>z.startsWith('m'+S.inn+'-')).map(z=>+z.split('-')[1]));if(m===top&&!fresh.includes('i'+S.inn)){parts.push(I.bn+' reach '+m+'. '+scoreTxt(I)+'.');kind='key'}}
+  else if(t==='b'&&rest.startsWith(S.inn+'-')){const [,id,m]=rest.split('-');const b=I.bat.find(p=>p.id===id);if(b){parts.push((m==='100'?'Century! ':'Fifty! ')+b.name+' reaches '+m+'.');kind='key'}}
+  else if(t==='i'&&!S.final&&rest===String(S.inn)){parts.push('End of innings. '+scoreTxt(I)+'.'+(S.inn===0?' '+I.fn+' need '+(I.runs+1)+' to win.':''));kind='key'}
+ });
+ if(fresh.includes('r')){parts.length=0;const a=S.innings[0],b=S.innings[1];parts.push(S.res+'. '+a.bn+' '+a.runs+' for '+a.wkts+'. '+(b?b.bn+' '+b.runs+' for '+b.wkts+'.':''));kind='result'}
+ const overKey=ov?'o'+ov.inn+'-'+ov.n:'';
+ if(ov&&fresh.includes(overKey)&&kind!=='result'){const oI=S.innings[ov.inn];parts.push(scoreTxt(oI).replace(/ \(.*\)/,'')+' after '+ov.n+(ov.n==1?' over':' overs')+'. Last over '+ov.runs+(ov.runs==1?' run':' runs')+(ov.wk?', '+ov.wk+(ov.wk==1?' wicket':' wickets'):'')+(ov.bowler?', bowled by '+ov.bowler:'')+'.'+chaseTxt())}
+ saveSent(x);if(parts.length)sendAlert(kind,parts.join(' '))}
+/* Spectators: follow a game */
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const folK=()=>'bc_follow_'+CODE;
+function b64u(b){const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+function alMsg(t){const e=$('alMsg');if(e)e.textContent=t}
+function alertUI(){const box=$('lvAlerts');if(!box)return;const spec=LIVE&&SPEC;box.classList.toggle('hide',!spec);$('lbAlerts').classList.toggle('hide',!spec);
+ $('alScorer').classList.toggle('hide',!(LIVE&&!SPEC));if(LIVE&&!SPEC&&!$('alScorer').textContent)$('alScorer').textContent=localStorage.getItem(tokK())?'Score alerts are on. Followers get updates automatically as you score.':'Setting up score alerts…';
+ if(!spec)return;const lvl=localStorage.getItem(folK());const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ if(!can){$('alOn').disabled=true;$('alHelp').textContent=isIOS&&!isApp?'On iPhone, first add this scorecard to your Home Screen: tap Share, then Add to Home Screen (in Chrome the Share button is at the top right). Open it from the new icon, join this game again, and come back here.':'This browser cannot receive alerts. Try Chrome or Safari, and add the scorecard to your Home Screen.';return}
+ $('alOn').disabled=false;$('alOn').textContent=lvl?'Save alert choice':'Turn on score alerts';$('alOff').classList.toggle('hide',!lvl);
+ if(lvl){const r=document.querySelector('input[name=alLevel][value='+lvl+']');if(r)r.checked=true}}
+async function followAlerts(){const lvl=(document.querySelector('input[name=alLevel]:checked')||{}).value||'over';alMsg('Setting up alerts…');$('alOn').disabled=true;
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){alMsg(perm==='denied'?'Alerts are blocked for this app. Allow them in your phone settings, then try again.':'Alerts were not turned on.');return}
+  const k=await sp({action:'public-key'});if(!k.publicKey)throw new Error(k.error||'key');
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.publicKey)});
+  const r=await sp({action:'follow',code:CODE,level:lvl,subscription:sub.toJSON()});if(!r.ok||r.error){alMsg(r.error==='offline'?'You are offline. Try again when you have signal.':r.error||'Alerts could not be turned on.');return}
+  localStorage.setItem(folK(),lvl);alMsg({over:'Done. You will get the score after every over, plus wickets and milestones.',key:'Done. You will get wickets, 50s, 100s and the end of each innings.',result:'Done. You will get one alert with the result.'}[lvl]);
+ }catch(e){alMsg('Alerts could not be turned on. Please try again.')}finally{$('alOn').disabled=false;alertUI()}}
+async function unfollowAlerts(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sp({action:'unfollow',code:CODE,endpoint:sub.endpoint})}catch(e){}localStorage.removeItem(folK());alMsg('Score alerts are off for this game.');alertUI()}
 
 /* ===== Init ===== */
 loadA();net();
