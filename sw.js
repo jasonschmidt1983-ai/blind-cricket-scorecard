@@ -1,6 +1,6 @@
 /* Blind Cricket Live Scorer — offline support. Put this file next to index.html. Bump V when you change the file list. */
-const V='bc-scorer-v2';
-const CORE=['./','./index.html','./manifest.webmanifest'];
+const V='bc-scorer-v3';
+const CORE=['./','./index.html','./voice.js','./manifest.webmanifest'];
 const CDN=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{
   await Promise.all(CORE.map(u=>c.add(u).catch(()=>{})));
