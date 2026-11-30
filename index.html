@@ -185,6 +185,57 @@ nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 .btn svg.ic,.ibtn svg.ic{width:20px;height:20px}
 .ntab svg.ic{width:24px;height:24px}
 .fieldgroup{display:grid;gap:var(--s2)}
+
+/* ===== Colour restore: ACT navy and gold, amber extras, navy boundary keys ===== */
+:root{--hn:#002B5C;--hg:#FFB81C;--amb:#F59E0B;--ambb:#FEF3C7;--ambt:#78350F;--tint:#EFF6FF}
+header{background:var(--hn);color:#fff;border-bottom:4px solid var(--hg)}
+header h1{color:#fff;display:flex;align-items:center;gap:var(--s2)}
+.tag{background:var(--hg);color:#111;font-size:var(--t-meta);font-weight:var(--w6);padding:0 var(--s2);border-radius:4px;line-height:1.6}
+.sub{color:var(--hg)}
+header .ibtn{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.5)}
+header .ibtn.on{background:var(--hg);color:#111;border-color:var(--hg)}
+header :focus-visible{outline-color:#fff;box-shadow:0 0 0 2px #000}
+.hero{border-left:6px solid var(--a)}
+.tban{color:var(--sc);border-top-color:rgba(255,255,255,.3)}
+.ch h2,.card>h2{color:var(--pt);text-transform:uppercase;letter-spacing:.04em;font-size:var(--t-sec);font-weight:var(--w6)}
+.key.bnd{background:var(--p);color:var(--sc);border:1px solid var(--p)}
+.key.bnd small{color:var(--sc)}
+.key.ext{background:var(--ambb);border:2px solid var(--amb);color:var(--ambt)}
+.key.ext small{color:var(--ambt)}
+.chip.bnd{background:var(--p);color:var(--sc);border-color:var(--p)}
+.b1bar{background:#FFFBEB;border:2px solid var(--amb);border-radius:var(--r);padding:var(--s3)}
+.b1bar .lbl{color:#92400E}
+.b1bar .seg button{border:2px solid #D97706;background:#fff;color:#111;font-weight:var(--w6)}
+.b1bar .seg button.on{background:#D97706;color:#fff;border-color:#D97706}
+.bat.stk{background:var(--tint);border:2px solid var(--pt)}
+.ntab.on{background:var(--tint)}
+nav{border-top:2px solid var(--b)}
+#liveBar{background:var(--hg);color:#111;border-bottom:0;font-weight:var(--w6)}
+#liveBar .linkbtn{color:#111}
+.code{background:var(--sa);border:2px dashed var(--pt);color:var(--pt)}
+.pill.warn,.note.warn{background:var(--ambb);color:var(--ambt);border-color:var(--amb)}
+body.sun header{background:var(--hn)}
+body.sun .bat.stk{background:#FEF9C3;border-color:#000}
+body.sun .ntab.on{background:#FEF08A;color:#000;border-top-color:#000}
+body.sun .ch h2{color:#000}
+body.sun .key.bnd{background:#000;color:#FFD400;border-color:#000}
+body.sun .key.ext{background:#FEF08A;border-color:#000;color:#000}
+body.hc header{background:#000;border-bottom-color:#FFD400}
+body.hc .tag,body.hc header .ibtn.on{background:#FFD400;color:#000}
+body.hc .sub{color:#FFD400}
+body.hc .key.bnd,body.hc .chip.bnd{background:#FFD400;color:#000;border-color:#FFD400}
+body.hc .key.bnd small{color:#000}
+body.hc .key.ext{background:#000;color:#FFD400;border:3px solid #FFD400}
+body.hc .key.ext small{color:#FFD400}
+body.hc .b1bar{background:#000;border-color:#FFD400}
+body.hc .b1bar .lbl{color:#FFD400}
+body.hc .b1bar .seg button{background:#000;color:#FFD400;border-color:#FFD400}
+body.hc .b1bar .seg button.on{background:#FFD400;color:#000}
+body.hc .bat.stk{background:#000;border:4px solid #FFD400}
+body.hc .ntab.on{background:#FFD400;color:#000}
+body.hc #liveBar{background:#FFD400;color:#000}
+body.hc .ch h2{color:#FFD400}
+#fxList.off{opacity:.55}
 </style>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -195,7 +246,7 @@ nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol><symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.5"/><path d="M5 8l7 1.5L19 8M12 9.5V14l-3 6M12 14l3 6"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M17 4l4 4-4 4M21 8H7M7 20l-4-4 4-4M3 16h14"/></symbol><symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5c3 2 3 9 0 11M18.5 6.5c-3 2-3 9 0 11"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol><symbol id="i-run" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3 3 0 0 1 0 5.6M21 20c0-2.6-1.6-4.8-4-5.6"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></symbol></svg>
 <div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
 <header>
-  <div class="hbrand"><h1>Blind Cricket scorer</h1><div class="sub">Community games</div></div>
+  <div class="hbrand"><h1>Blind Cricket scorer <span class="tag">ACT</span></h1><div class="sub">Community games</div></div>
   <div class="hbar">
     <button type="button" class="ibtn" id="btnLive" aria-label="Live game" data-tip="Live game" onclick="openLive()"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-live"/></svg></button>
     <button type="button" class="ibtn" id="btnSun" aria-label="Sunlight mode" data-tip="Sunlight mode" onclick="toggleSun()"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
@@ -347,6 +398,7 @@ nav{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
   <p class="msg" id="vMsg" role="status"></p>
   <p class="sec">Scotty replaces the robot voice for calls and scores. With a screen reader, turn off screen-reader announcements so you don't hear both.</p>
   <label class="check"><input type="checkbox" id="aSfx" onchange="setA('sfx',this.checked)"> Play sounds (bat tonk, cheers, wicket, over bell)</label>
+  <div class="field"><div class="lbl">Sound effects (tick to add, untick to remove)</div><div id="fxList" role="group" aria-label="Sound effects"></div><div class="two"><button type="button" class="btn" onclick="allFx(true)">Add all</button><button type="button" class="btn" onclick="allFx(false)">Remove all</button></div></div>
   <div class="field"><div class="lbl">Sound volume</div><div class="seg four" style="grid-template-columns:repeat(3,1fr)"><button type="button" id="vol0" onclick="setA('vol',0)">Quiet</button><button type="button" id="vol1" onclick="setA('vol',1)">Medium</button><button type="button" id="vol2" onclick="setA('vol',2)">Loud</button></div></div>
   <button type="button" class="btn block" onclick="playSample()">Play sample sounds</button>
   <p class="sec">Not using a screen reader? Turn on “Speak scores aloud” and this page reads each ball and the score. Leave it off with VoiceOver, TalkBack or NVDA so you don't hear everything twice.</p>
@@ -619,12 +671,12 @@ function render(){const I=cur(),m=S.ov*6,b=I.bat[I.sIdx],rs=document.documentEle
  $('expPre').textContent=summary();ann()}
 function summary(){return S.title+'\n'+S.innings.map(C=>`${C.bn}: ${C.runs}/${C.wkts} (${fO(C.ovb)} ov)\n  `+C.bat.filter(p=>p.balls||p.runs).map(p=>`${p.name} ${p.runs} (${p.balls})`).join(', ')).join('\n')+(S.res?'\n'+S.res:'')+(LIVE&&CODE?'\nLive: '+link():'')}
 /* ===== Accessibility ===== */
-const A={fs:0,hc:false,live:true,speak:false,sfx:true,vol:1,voice:true};let AK=null,OPN=null;
+const A={fs:0,hc:false,live:true,speak:false,sfx:true,vol:1,voice:true,fx:{}};let AK=null,OPN=null;
 function loadA(){const sv=localStorage.getItem('bc_a11y');try{Object.assign(A,JSON.parse(sv||'{}'))}catch(e){}
  if(!sv&&window.matchMedia&&matchMedia('(prefers-contrast: more)').matches)A.hc=true;applyA()}
 function setA(k,v){A[k]=v;try{localStorage.setItem('bc_a11y',JSON.stringify(A))}catch(e){}applyA()}
 function applyA(){document.documentElement.style.fontSize=[100,125,150,175][A.fs]+'%';document.body.classList.toggle('hc',A.hc);document.body.classList.toggle('big',A.fs>=1);
- [0,1,2,3].forEach(i=>{$('fs'+i).classList.toggle('on',A.fs==i);$('fs'+i).setAttribute('aria-pressed',A.fs==i)});$('aHC').checked=A.hc;$('aLive').checked=A.live;$('aSpeak').checked=A.speak;$('aSfx').checked=A.sfx;$('aVoice').checked=A.voice;[0,1,2].forEach(i=>{$('vol'+i).classList.toggle('on',A.vol==i);$('vol'+i).setAttribute('aria-pressed',A.vol==i)})}
+ [0,1,2,3].forEach(i=>{$('fs'+i).classList.toggle('on',A.fs==i);$('fs'+i).setAttribute('aria-pressed',A.fs==i)});$('aHC').checked=A.hc;$('aLive').checked=A.live;$('aSpeak').checked=A.speak;$('aSfx').checked=A.sfx;$('aVoice').checked=A.voice;renderFx();[0,1,2].forEach(i=>{$('vol'+i).classList.toggle('on',A.vol==i);$('vol'+i).setAttribute('aria-pressed',A.vol==i)})}
 function openA(){applyA();openM('mAccess')}
 function say(t,force,noSpeak){if(A.live||force){const l=$('sr');l.textContent='';setTimeout(()=>{l.textContent=t},60)}
  if(A.speak&&!noSpeak&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-AU';speechSynthesis.speak(u)}}
@@ -651,28 +703,30 @@ function fanfare(o,t){[523,659,784,1047].forEach((f,i)=>{tone(o,f,t+i*.12,i==3?.
 function quack(o,t){[0,.24].forEach((d,i)=>{const c=o.c,os=c.createOscillator(),g=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),u=t+d;os.type='sawtooth';os.frequency.setValueAtTime(430-i*50,u);os.frequency.exponentialRampToValueAtTime(190,u+.17);
  f1.type='bandpass';f1.frequency.value=900;f1.Q.value=4;f2.type='bandpass';f2.frequency.value=2300;f2.Q.value=5;env(g,u,.012,.16,.9);os.connect(f1);os.connect(f2);f1.connect(g);f2.connect(g);g.connect(o.m);os.start(u);os.stop(u+.3)})}
 function ticks(o,t,n){for(let i=0;i<n;i++){tone(o,900,t+i*.1,.06,.35,'triangle',700);tone(o,160,t+i*.1,.09,.3,'sine')}}
+const FX=[['tonk','Bat tonk on fours and sixes'],['cheer','Crowd cheer'],['wicket','Wicket clatter'],['duck','Duck quack'],['bell','Over-done bell'],['runs','Run ticks'],['dot','Dot-ball thud'],['extra','Wide, no-ball and penalty beeps'],['fanfare','Fanfare (100s and match end)'],['undo','Undo blip']];
+const F=k=>!A.fx||A.fx[k]!==false;
 function sfx(I,pr){if(!A.sfx||!pr||pr.inn!==S.inn)return 0;const o=out();if(!o)return 0;const t=o.c.currentTime+.02,seq=I.seq||0;
- if(I.runs<pr.runs||I.wkts<pr.wkts||I.ovb<pr.ovb||seq<pr.seq){tone(o,320,t,.14,.35,'sine',200);return 180}
+ if(I.runs<pr.runs||I.wkts<pr.wkts||I.ovb<pr.ovb||seq<pr.seq){if(F('undo'))tone(o,320,t,.14,.35,'sine',200);return 180}
  let big=0;
  if(Math.floor(I.runs/100)>Math.floor(pr.runs/100))big=3;else if(Math.floor(I.runs/50)>Math.floor(pr.runs/50))big=1;
  I.bat.forEach(p=>{const v=pr.pb[p.id];if(v===undefined)return;if(Math.floor(p.runs/100)>Math.floor(v/100))big=3;else if(Math.floor(p.runs/50)>Math.floor(v/50))big=Math.max(big,2)});
  const ball=seq>pr.seq,l=String(I.last||'');let cl=0,lead=300;
  if(ball){
-  if(l=='W'){knocks(o,t);if(I.bat.some(p=>pr.ps[p.id]!==undefined&&p.status!==pr.ps[p.id]&&!/^(not out|yet to bat|retired)/.test(p.status)&&p.runs===0)){quack(o,t+.5);lead=1100}}
-  else if(/^Wd/.test(l)){tone(o,440,t,.18,.35,'sine',300)}
-  else if(/^Nb/.test(l)){tone(o,700,t,.07,.4,'square');tone(o,700,t+.12,.07,.4,'square')}
-  else if(l=='Pen'){tone(o,260,t,.25,.35,'sawtooth',200)}
-  else if(l=='0')tone(o,150,t,.1,.4,'sine',90);
-  else if(/^(B|Lb)\d/.test(l))ticks(o,t,Math.min(4,+l.replace(/\D/g,'')||1));
-  else if(I.lbn==6){tonk(o,t,1);cl=2.2}
-  else if(I.lbn==4){tonk(o,t,.9);cl=1.1}
-  else ticks(o,t,Math.min(3,I.lph||1));
+  if(l=='W'){if(F('wicket'))knocks(o,t);if(F('duck')&&I.bat.some(p=>pr.ps[p.id]!==undefined&&p.status!==pr.ps[p.id]&&!/^(not out|yet to bat|retired)/.test(p.status)&&p.runs===0)){quack(o,t+.5);lead=1100}}
+  else if(/^Wd/.test(l)){if(F('extra'))tone(o,440,t,.18,.35,'sine',300)}
+  else if(/^Nb/.test(l)){if(F('extra')){tone(o,700,t,.07,.4,'square');tone(o,700,t+.12,.07,.4,'square')}}
+  else if(l=='Pen'){if(F('extra'))tone(o,260,t,.25,.35,'sawtooth',200)}
+  else if(l=='0'){if(F('dot'))tone(o,150,t,.1,.4,'sine',90)}
+  else if(/^(B|Lb)\d/.test(l)){if(F('runs'))ticks(o,t,Math.min(4,+l.replace(/\D/g,'')||1))}
+  else if(I.lbn==6){if(F('tonk'))tonk(o,t,1);cl=2.2}
+  else if(I.lbn==4){if(F('tonk'))tonk(o,t,.9);cl=1.1}
+  else if(F('runs'))ticks(o,t,Math.min(3,I.lph||1));
  }
  const ms=big==3?3.4:big==2?2.4:big==1?1.6:0;cl=Math.max(cl,ms);
- if(cl){cheer(o,t+(ball?.22:0),cl,big>=2?.55:.4);lead=700}
- if(big==3)fanfare(o,t+(ball?.3:.1));
- if(I.need&&!pr.need)bell(o,t+(ball?.55:0));
- if((!pr.fin&&I.fin)||(!pr.res&&S.res)){fanfare(o,t+(ball?1.2:.2));lead=900}
+ if(cl&&F('cheer')){cheer(o,t+(ball?.22:0),cl,big>=2?.55:.4);lead=700}
+ if(big==3&&F('fanfare'))fanfare(o,t+(ball?.3:.1));
+ if(I.need&&!pr.need&&F('bell'))bell(o,t+(ball?.55:0));
+ if((!pr.fin&&I.fin)||(!pr.res&&S.res)){if(F('fanfare'))fanfare(o,t+(ball?1.2:.2));lead=900}
  return lead}
 function playSample(){const o=out();if(!o)return;const t=o.c.currentTime+.05;tonk(o,t,.9);cheer(o,t+.3,1.6,.45);knocks(o,t+2.2);bell(o,t+3);quack(o,t+4)}
 function snapA(I){const pb={},ps={};I.bat.forEach(p=>{pb[p.id]=p.runs;ps[p.id]=p.status});return{ps,inn:S.inn,runs:I.runs,wkts:I.wkts,ovb:I.ovb,seq:I.seq||0,need:!!I.need,fin:!!I.fin,res:S.res||'',pb}}
@@ -697,6 +751,10 @@ function ann(){const I=cur(),k=[S.inn,I.runs,I.wkts,I.ovb,I.last||'',I.seq||0,I.
  const d=sfx(I,pr),w=lastWords(I.last),txt=(w?w+'. ':'')+`${I.bn} ${I.runs} for ${I.wkts}, ${fO(I.ovb)} overs.`+(I.need&&!I.fin?' Over complete.':'')+need()+(S.res?' '+S.res+'.':'');
  if(voiceOn()&&pr&&pr.inn===S.inn){say(txt,false,true);const ms=sayClips(callClips(I,pr),d);if(S.res&&!pr.res)setTimeout(()=>say(S.res,false,true),ms)}
  else setTimeout(()=>say(txt),d)}
+
+function setFx(k,v){const f=Object.assign({},A.fx||{});f[k]=v;setA('fx',f)}
+function allFx(v){const f={};FX.forEach(x=>f[x[0]]=v);setA('fx',f)}
+function renderFx(){const l=$('fxList');if(!l)return;l.innerHTML=FX.map(f=>'<label class="check"><input type="checkbox" '+(F(f[0])?'checked ':'')+'onchange="setFx(\''+f[0]+'\',this.checked)"> '+f[1]+'</label>').join('');l.classList.toggle('off',!A.sfx)}
 /* ===== Keyboard, tooltips ===== */
 function tipShow(e){const t=e.target.closest&&e.target.closest('[data-tip]');if(!t)return;const T=$('tip');T.innerHTML=esc(t.dataset.tip)+(t.dataset.k?' <kbd>'+esc(t.dataset.k)+'</kbd>':'');T.classList.add('show');const r=t.getBoundingClientRect(),w=T.offsetWidth;T.style.left=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8)+'px';T.style.top=(r.bottom+6)+'px'}
 function tipHide(){$('tip').classList.remove('show')}
