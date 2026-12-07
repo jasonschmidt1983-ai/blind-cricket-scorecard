@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCIC Listen Mode — live blind cricket scores read aloud</title>
+<style>
+  :root{--navy:#002855;--gold:#FFC72C;--bg:#0b1220;--card:#131f38;--text:#f5f7fb;--muted:#c3cede;--border:#2c3f6b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:19px;line-height:1.5}
+  header{background:var(--navy);padding:18px 20px;border-bottom:4px solid var(--gold)}
+  header h1{margin:0;font-size:27px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:17px}
+  main{max-width:760px;margin:0 auto;padding:20px}
+  h2{font-size:24px;margin:26px 0 10px}
+  .game{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}
+  .game h3{margin:0 0 4px;font-size:23px}
+  .meta{color:var(--muted);font-size:17px;margin:0 0 8px}
+  .scoreline{font-size:24px;font-weight:700;margin:6px 0}
+  .bigscore{font-size:34px;font-weight:800;margin:10px 0}
+  .last{color:var(--gold);font-size:20px;min-height:30px}
+  button{font-size:20px;font-weight:700;border:0;border-radius:12px;padding:16px 22px;min-height:56px;min-width:56px;cursor:pointer;margin:6px 6px 0 0;background:#26355a;color:var(--text)}
+  button.listen{background:var(--gold);color:#1a1400}
+  button.stop{background:#7a1f1f;color:#fff}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+  .controls{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:18px;margin:20px 0}
+  label{display:block;margin:14px 0 4px;font-weight:600}
+  input[type=range]{width:100%;height:40px}
+  input[type=checkbox]{width:28px;height:28px;vertical-align:middle;margin-right:10px}
+  .status{font-size:17px;color:var(--muted)}
+  .note{font-size:16px;color:var(--muted)}
+  .hidden{display:none}
+  body.tent{font-size:23px}
+  body.tent .bigscore{font-size:48px}
+  body.tent .last{font-size:27px}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:10px;top:10px;background:var(--gold);color:#000;padding:10px;z-index:10}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to games</a>
+<header>
+  <h1>NCIC Listen Mode</h1>
+  <p>Live blind cricket scores, read aloud. Pick a game, tap Listen, and every score change is spoken.</p>
+</header>
+<main id="main">
+
+  <section id="listView" aria-labelledby="listH">
+    <h2 id="listH">Today's games</h2>
+    <p class="status" id="listStatus">Demo feed: simulated NCIC games. In the live version this page reads PlayHQ scores.</p>
+    <div id="gameList"></div>
+  </section>
+
+  <section id="listenView" class="hidden" aria-labelledby="listenH">
+    <button id="backBtn" aria-label="Back to game list">← All games</button>
+    <div class="game">
+      <h2 id="listenH">Game</h2>
+      <p class="meta" id="listenMeta"></p>
+      <p class="bigscore" id="bigScore" aria-live="polite"></p>
+      <p class="last" id="lastSpoken" aria-live="polite">Press Listen to hear the scores.</p>
+      <button class="listen" id="listenBtn">▶ Listen</button>
+      <button id="repeatBtn">↺ Repeat last</button>
+      <button class="stop" id="stopBtn">■ Stop</button>
+      <p class="status" id="feedStatus" role="status"></p>
+    </div>
+
+    <section class="controls" aria-labelledby="optH">
+      <h2 id="optH">Listening options</h2>
+      <label for="rate">Speaking speed</label>
+      <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1" aria-describedby="rateNote">
+      <p class="note" id="rateNote">Slide left for slower, right for faster.</p>
+      <label for="voiceSel">Voice</label>
+      <select id="voiceSel" style="font-size:19px;padding:12px;min-height:56px;width:100%">
+        <option value="scotty" selected>Scotty's voice (recorded calls, device voice fills the gaps)</option>
+        <option value="device">Device voice only</option>
+      </select>
+      <p class="note" id="voiceStatus">Scotty's clips loading…</p>
+      <label><input type="checkbox" id="justScores"> Just the scores (no trivia, jokes or fake ads in the breaks)</label>
+      <label><input type="checkbox" id="tentMode"> Team tent mode (bigger text, screen stays awake)</label>
+      <p class="note">No login. No app to install. One tap on Listen and every score change is spoken until you press Stop. During breaks you will hear cricket trivia, clean jokes and silly fake ads, unless you tick "Just the scores".</p>
+    </section>
+  </section>
+
+</main>
+
+<script src="mock-feed.js"></script>
+<script src="listen-engine.js"></script>
+<script src="filler.js"></script>
+<script src="voice.js"></script>
+<script src="scotty-voice.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ===== Configuration (demo values; production values in comments) =====
+  var Feed = window.MockFeed;          // GO LIVE: swap this one line for the real PlayHQ feed module.
+  var POLL_MS = 4000;                  // production: 18000 (15-20s)
+  var FILLER_IDLE_MS = 25000;          // production: 180000 (about 3 minutes)
+  var FILLER_GAP_MS = 9000;            // pause between filler items
+  var FEED_DOWN_ANNOUNCE_MS = 12000;   // production: 60000 (announce reconnect only if down over a minute)
+
+  var Engine = window.ListenEngine;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ===== Speech: Scotty's recorded voice + device speech fallback =====
+  function pickVoice() {
+    var voices = speechSynthesis.getVoices() || [];
+    return voices.find(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase() === 'en-au'; }) ||
+           voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en-au') === 0; }) ||
+           voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('en') === 0; }) || null;
+  }
+  if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = pickVoice;
+
+  var tts = {
+    speak: function (text, onend) {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-AU';
+      u.rate = parseFloat($('rate').value);
+      var v = pickVoice();
+      if (v) u.voice = v;
+      u.onend = onend;
+      u.onerror = onend;
+      speechSynthesis.speak(u);
+    },
+    cancel: function () { speechSynthesis.cancel(); }
+  };
+
+  // Decode Scotty's clips (voice.js) into WebAudio buffers, as the
+  // scorecard does. Ready when at least 40 clips decoded.
+  var audioCtx = null;
+  var scottyBuffers = {};
+  function getCtx() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function loadScotty() {
+    var status = $('voiceStatus');
+    if (!window.VOICE) {
+      status.textContent = 'Scotty\'s clips not found (voice.js missing). Device voice will be used.';
+      return;
+    }
+    var ctx = getCtx();
+    if (!ctx) { status.textContent = 'WebAudio unavailable. Device voice will be used.'; return; }
+    var keys = Object.keys(window.VOICE);
+    var done = 0;
+    keys.forEach(function (k) {
+      try {
+        var b = atob(window.VOICE[k].split(',')[1]);
+        var u = new Uint8Array(b.length);
+        for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+        ctx.decodeAudioData(u.buffer, function (buf) {
+          scottyBuffers[k] = buf;
+          if (++done === keys.length) reportScotty();
+        }, function () { if (++done === keys.length) reportScotty(); });
+      } catch (e) { if (++done === keys.length) reportScotty(); }
+    });
+  }
+  function reportScotty() {
+    var n = Object.keys(scottyBuffers).length;
+    $('voiceStatus').textContent = n >= 40
+      ? 'Scotty\'s voice ready (' + n + ' clips). Team names, batter names and chase maths use the device voice until extra clips are recorded.'
+      : 'Scotty\'s clips did not load fully (' + n + '). Device voice will be used.';
+  }
+
+  var Scotty = window.ScottyVoice;
+  var scottyPlayer = new Scotty.ScottyPlayer({
+    audio: { ctx: getCtx, buffers: scottyBuffers },
+    tts: tts,
+    rate: function () { return parseFloat($('rate').value); },
+    onText: function (text) { $('lastSpoken').textContent = text; }
+  });
+  var devicePlayer = new Scotty.TtsPlayer(tts, function (text) { $('lastSpoken').textContent = text; });
+
+  // The queue talks to whichever player the voice selector chooses.
+  var activePlayer = {
+    play: function (item, onend) {
+      var useScotty = $('voiceSel').value === 'scotty' && scottyPlayer.ready();
+      (useScotty ? scottyPlayer : devicePlayer).play(item, onend);
+    },
+    cancel: function () { scottyPlayer.cancel(); devicePlayer.cancel(); }
+  };
+  var queue = new Engine.SpeechQueue(activePlayer);
+
+  // Turn a diff event into a speakable item with Scotty segments.
+  function itemForEvent(ev) {
+    return { text: ev.text, segments: Scotty.segmentsForEvent(ev) };
+  }
+
+  // ===== Filler =====
+  function recapText() {
+    if (!current) return '';
+    var games = Feed.getGames();
+    var mine = games.filter(function (g) { return g.gameId === current.gameId; })[0];
+    var others = games.filter(function (g) { return g.gameId !== current.gameId && g.status !== 'completed'; })
+      .map(function (g) { return g.homeTeam + ' versus ' + g.awayTeam + ': ' + g.scoreLine; }).join('. ');
+    var text = 'Score recap. ' + mine.homeTeam + ' versus ' + mine.awayTeam + ': ' + mine.scoreLine + '.';
+    if (others) text += ' Around the grounds: ' + others + '.';
+    return text;
+  }
+  var deck = new window.Filler.FillerDeck(recapText);
+  var filler = new window.Filler.FillerController({
+    idleMs: FILLER_IDLE_MS,
+    gapMs: FILLER_GAP_MS,
+    deck: deck,
+    speakFiller: function (text) { return queue.sayFiller(text); },
+    stopFiller: function () { queue.stopFiller(); },
+    isBusy: function () { return queue.isBusy(); },
+    enabled: function () { return !$('justScores').checked; }
+  });
+
+  // ===== State =====
+  var current = null;        // selected game summary state
+  var prevSummary = null;
+  var listening = false;
+  var pollTimer = null;
+  var feedDownSince = null;
+  var wakeLock = null;
+
+  // ===== Game list =====
+  function renderList() {
+    var games = Feed.getGames();
+    var byGround = {};
+    games.forEach(function (g) { (byGround[g.ground] = byGround[g.ground] || []).push(g); });
+    var html = '';
+    Object.keys(byGround).sort().forEach(function (ground) {
+      html += '<h3>' + ground + '</h3>';
+      byGround[ground].forEach(function (g) {
+        html += '<div class="game"><h3>' + g.homeTeam + ' v ' + g.awayTeam + '</h3>' +
+          '<p class="scoreline">' + g.scoreLine + '</p>' +
+          '<button data-game="' + g.gameId + '" aria-label="Listen to ' + g.homeTeam + ' versus ' + g.awayTeam + '">▶ Listen to this game</button></div>';
+      });
+    });
+    $('gameList').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (btn) {
+      btn.addEventListener('click', function () { openGame(btn.getAttribute('data-game')); });
+    });
+  }
+
+  function openGame(gameId) {
+    stopListening();
+    var res = Feed.getSummary(gameId);
+    current = res.ok ? res.summary : null;
+    prevSummary = null;
+    $('listView').classList.add('hidden');
+    $('listenView').classList.remove('hidden');
+    if (current) {
+      $('listenH').textContent = current.homeTeam + ' v ' + current.awayTeam;
+      $('listenMeta').textContent = current.ground + ' · ' + current.oversPerInnings + ' overs a side';
+      updateScoreDisplay(current);
+    }
+    $('lastSpoken').textContent = 'Press Listen to hear the scores.';
+    $('feedStatus').textContent = '';
+    $('listenBtn').focus();
+    try { history.replaceState(null, '', '?game=' + gameId); } catch (e) {}
+  }
+
+  function updateScoreDisplay(s) {
+    if (s.status === 'completed') $('bigScore').textContent = s.resultText;
+    else if (s.status === 'innings_break') $('bigScore').textContent = s.inningsSummary;
+    else $('bigScore').textContent = Engine.scoreLine(s) + '.';
+  }
+
+  // ===== Polling =====
+  function poll() {
+    Feed.tick();
+    renderListScoresOnly();
+    if (!current) return;
+    var res = Feed.getSummary(current.gameId);
+    if (!res.ok) {
+      if (!feedDownSince) feedDownSince = Date.now();
+      $('feedStatus').textContent = 'Waiting for score update. Last score is still on screen.';
+      return;
+    }
+    if (feedDownSince) {
+      var downFor = Date.now() - feedDownSince;
+      feedDownSince = null;
+      $('feedStatus').textContent = 'Live. Score feed connected.';
+      if (downFor >= FEED_DOWN_ANNOUNCE_MS && listening) {
+        var recEv = Engine.diffEvent(null, res.summary);
+        recEv.text = 'Score feed reconnected. ' + Engine.scoreLine(res.summary) + '.';
+        queue.sayScore(itemForEvent(recEv));
+        filler.notifyActivity();
+        prevSummary = res.summary;
+        updateScoreDisplay(res.summary);
+        return;
+      }
+    }
+    var next = res.summary;
+    updateScoreDisplay(next);
+    if (listening) {
+      var ev = Engine.diffEvent(prevSummary, next);
+      if (ev) {
+        queue.sayScore(itemForEvent(ev));
+        if (next.status === 'innings_break' || next.status === 'completed') filler.notifyBreak();
+        else filler.notifyScoreChange();
+      }
+    }
+    prevSummary = next;
+  }
+
+  function renderListScoresOnly() {
+    if (!$('listView').classList.contains('hidden')) renderList();
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(poll, POLL_MS);
+  }
+
+  // ===== Listen controls =====
+  function startListening() {
+    if (!current) return;
+    listening = true;
+    prevSummary = null;
+    getCtx(); // unlock audio on the Listen tap
+    var res = Feed.getSummary(current.gameId);
+    if (res.ok) {
+      queue.sayScore(itemForEvent(Engine.diffEvent(null, res.summary)));
+      prevSummary = res.summary;
+      updateScoreDisplay(res.summary);
+    }
+    filler.start();
+    $('feedStatus').textContent = 'Live. Score changes will be read aloud.';
+    if ($('tentMode').checked) requestWakeLock();
+  }
+
+  function stopListening() {
+    listening = false;
+    filler.stop();
+    queue.stopAll();
+    releaseWakeLock();
+    if (current) $('feedStatus').textContent = 'Stopped. Press Listen to start again.';
+  }
+
+  function requestWakeLock() {
+    if ('wakeLock' in navigator) {
+      navigator.wakeLock.request('screen').then(function (lock) { wakeLock = lock; }).catch(function () {});
+    }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  }
+
+  $('listenBtn').addEventListener('click', startListening);
+  $('stopBtn').addEventListener('click', stopListening);
+  $('repeatBtn').addEventListener('click', function () {
+    if (queue.lastScoreItem) queue.sayScore(queue.lastScoreItem);
+  });
+  $('backBtn').addEventListener('click', function () {
+    stopListening();
+    current = null;
+    $('listenView').classList.add('hidden');
+    $('listView').classList.remove('hidden');
+    renderList();
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  });
+  $('tentMode').addEventListener('change', function (e) {
+    document.body.classList.toggle('tent', e.target.checked);
+    if (e.target.checked && listening) requestWakeLock();
+    if (!e.target.checked) releaseWakeLock();
+  });
+  $('justScores').addEventListener('change', function (e) {
+    if (e.target.checked) filler.stopFiller();
+  });
+
+  // Pause polling while the page is hidden (except tent mode), then
+  // catch up with one announcement on return.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !$('tentMode').checked) {
+      clearInterval(pollTimer); pollTimer = null;
+    } else if (!pollTimer) {
+      poll();
+      startPolling();
+    }
+  });
+
+  // ===== Boot =====
+  loadScotty();
+  renderList();
+  startPolling();
+  var params = new URLSearchParams(location.search);
+  var deepLink = params.get('game');
+  if (deepLink) openGame(deepLink);
+})();
+</script>
+</body>
+</html>
