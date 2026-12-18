@@ -32,7 +32,7 @@
     { q: 'Why is a score of zero called a duck?', a: 'Because the zero looks like a duck\'s egg. A golden duck is out first ball.' },
     { q: 'How many balls were in an over in Australia until nineteen seventy-nine?', a: 'Eight. Australia moved to six-ball overs in the nineteen seventy-nine eighty season.' },
     { q: 'Where does the name The Ashes come from?', a: 'After Australia beat England in eighteen eighty-two, a newspaper published a mock obituary for English cricket, saying the body would be cremated and the ashes taken to Australia.' },
-    { q: 'What is the longest Test match ever played?', a: 'The timeless Test at Durban in nineteen thirty-nine. It ran ten days and was abandoned as a draw so England could catch their ship home.' }
+    { q: 'What is the longest Test match ever played?', a: 'The timeless Test at Durban in nineteen thirty-nine. It ran ten days and was abandoned as a draw so England could catch their ship home.' },
     // Batch 2 Australian-focused trivia, approved by Jason 7 Dec 2026
     { q: 'How many runs did each team score in the famous tied Test between Australia and the West Indies in nineteen sixty?', a: 'Seven hundred and thirty-seven each. It was the first tied Test in history, at the Gabba.' },
     { q: 'Who captained Australia to its first World Cup win in nineteen eighty-seven?', a: 'Allan Border. Australia beat England by seven runs in the final at Kolkata.' },

@@ -530,7 +530,7 @@ return {...c,tc:c.tc||[pt('ACT'),pt('NSW')],inn:0,res:'',final:false,dist:true,i
 }
 
 /* ===== Firebase (Realtime Database, v10 compat) ===== */
-/* Paste your Web API key here (Firebase console > Project settings > Your apps). Leave '' to run in open mode without the scorer lock. */
+/* Paste your Web API key here (Firebase console > Project settings > Your apps). Required: the database rules only accept writes from the scorer's device, so live scoring needs this key. The key is public by design; limit it to this site in Google Cloud. */
 const firebaseConfig={apiKey:'',authDomain:'blind-cricket-live.firebaseapp.com',projectId:'blind-cricket-live',databaseURL:'https://blind-cricket-live-default-rtdb.firebaseio.com'};
 let UID=null,SE=false;
 const AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -1006,11 +1006,6 @@ addEventListener('appinstalled',()=>$('instCard').classList.add('hide'));
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('instCard').classList.add('hide');
 
-/* ===== Init ===== */
-loadA();net();
-load();cardInn=0;goTab('score');render();
-{const g=new URLSearchParams(location.search).get('game'),sv=localStorage.getItem('bc_live');
- if(g)joinGame(g);else if(sv){const d=fb();if(d){CODE=sv;LIVE=true;REF=d.ref('games/'+sv);status();ensureAuth().then(()=>push()).catch(e=>{SE=true;status();lmsg(authMsg(e))})}}}
 
 </script>
 </body>
