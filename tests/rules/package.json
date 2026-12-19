@@ -1,0 +1,13 @@
+{
+  "name": "blind-cricket-rules-tests",
+  "private": true,
+  "description": "Tests for database.rules.json, run against the Firebase Realtime Database emulator. Not part of the app.",
+  "scripts": {
+    "test": "firebase emulators:exec --only database --project demo-blind-cricket --config ../../firebase.json \"node --test rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}
