@@ -98,7 +98,7 @@ test('long title is refused', async () => {
   await assertFails(set(ref(db('scorerA'), 'games/' + CODE), { ...game('scorerA'), title: 'x'.repeat(201) }));
 });
 test('game codes the app never makes are refused', async () => {
-  for (const c of ['k7mq2', 'K7MQ', 'K7MQ22', 'K7MQ1', 'K7MQO', '../x0']) {
+  for (const c of ['k7mq2', 'K7MQ', 'K7MQ22', 'K7MQ1', 'K7MQO', 'K7-Q2']) {
     await assertFails(set(ref(db('scorerA'), 'games/' + c), game('scorerA')));
   }
 });
