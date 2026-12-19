@@ -43,3 +43,4 @@ Turn on "Show the rain target calculator" in the Accessibility panel, then open 
 - `sw.js` offline support (bump the cache version when files change)
 - `voice.js` recorded voice clips
 - `manifest.webmanifest` install-to-home-screen details
+- `database.rules.json` Firebase live-game rules (plain-English notes in `database.rules.md`, tests in `tests/rules/`)
