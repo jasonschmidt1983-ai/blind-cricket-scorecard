@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$code": {
+        ".read": true,
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/) && (!data.exists() || data.child('o').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['s', 't', 'o'])",
+        "s": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300000"
+        },
+        "t": {
+          ".validate": "newData.isNumber() && newData.val() <= now"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "o": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
