@@ -11,7 +11,8 @@ Pick a game, tap **Listen**, and the simulated match is read aloud:
 short score lines for runs, fuller calls for wickets, milestones, end
 of over, innings break and result. **Just the scores** is ticked by
 default. Untick it to hear the filler rotation (trivia, jokes, score
-recaps, fake ads) in quiet gaps. **Team tent mode** enlarges the
+recaps, fake ads) in quiet gaps. The game page also shows the full scorecard. **Display** sets the colours
+(team, dark, high contrast) and text size. **Big board** enlarges the
 text and keeps the screen awake.
 
 Practice games are sped up: polls every 4 seconds, filler after about
@@ -34,6 +35,9 @@ listen view — this is what the ground/tent QR codes will point to.
   announcements from clips where the clip set allows and falls back to
   device speech (en-AU) for the rest.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
+- `scorecard.js` — draws the ball, ring and the batting and bowling tables.
+- `img/ball.webp` — 3D ball rendered in Blender. Plain, no holes: check against a real one.
+- `fonts/` — Atkinson Hyperlegible Next and Archivo, SIL Open Font License.
 - `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
 - `filler.js` — trivia/jokes/fake ads + rotation and gap controller.
   **Draft content: Jason to approve before Ballarat.**
@@ -139,7 +143,7 @@ one word or short phrase each; full list with keys in
 - Feed failure: page shows "Waiting for score update", keeps the last
   score on screen and repeatable; announces reconnect only if the feed
   was down past the threshold.
-- Polling pauses while the page is hidden (except tent mode) and
+- Polling pauses while the page is hidden (except Big board) and
   catches up with one announcement on return.
 - Speech never overlaps; a newer score replaces a pending older one;
   filler stops the instant a score change arrives.

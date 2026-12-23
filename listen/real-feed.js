@@ -60,7 +60,34 @@
       .map(function (p) {
         var t = p.teams[0], v = {};
         (t.statistics || []).forEach(function (s) { v[s.type] = s.value; });
+        var who = function (id, fallback) {
+          return ((g.players || []).filter(function (x) { return x.id === id; })[0] || {}).name || fallback;
+        };
+        var people = function (list, fallback, map) {
+          return list.slice().sort(function (a, b) { return a.order - b.order; }).map(function (a) {
+            var s = {};
+            a.statistics.forEach(function (x) { s[x.type] = Number(x.value) || 0; });
+            var row = map(s);
+            row.name = who(a.id, fallback);
+            row.status = a.status;
+            return row;
+          });
+        };
         return {
+          // null until the proxy sends player lines (older proxy code did not)
+          batting: t.batting ? people(t.batting, 'Batter', function (s) {
+            return { runs: s.TOTAL_RUNS || 0, balls: s.BALLS_FACED || 0, fours: s.FOURS || 0, sixes: s.SIXES || 0 };
+          }) : null,
+          bowling: people(p.bowling || [], 'Bowler', function (s) {
+            return { overs: s.OVERS || 0, runs: s.RUNS || 0, wickets: s.WICKETS || 0 };
+          }),
+          bowlingTeam: shortTeam((teams.filter(function (x) { return x.id !== t.id; })[0] || {}).name),
+          extras: {
+            total: Number(v.TOTAL_EXTRAS) || 0, wides: Number(v.EXTRA_WIDES) || 0, noBalls: Number(v.EXTRA_NO_BALLS) || 0,
+            byes: Number(v.EXTRA_BYES) || 0, legByes: Number(v.EXTRA_LEG_BYES) || 0, penalty: Number(v.EXTRA_PENALTY_RUNS) || 0
+          },
+          fow: (t.fallOfWickets || []).filter(function (f) { return f.runs != null; })
+            .sort(function (a, b) { return a.sequenceNo - b.sequenceNo; }).map(function (f) { return { runs: f.runs }; }),
           id: t.id, team: nameOf(t.id), runs: Number(v.TOTAL_SCORE) || 0, wickets: Number(v.TOTAL_OUTS) || 0,
           balls: oversToBalls(v.TOTAL_OVERS), limit: oversToBalls(v.OVER_LIMIT), out: t.fallOfWickets || []
         };
@@ -94,7 +121,8 @@
       battingTeam: now.team || home, bowlingTeam: shortTeam(other.name),
       runs: now.runs, wickets: now.wickets, balls: now.balls,
       striker: { name: '', runs: 0 }, nonStriker: { name: '', runs: 0 }, // PlayHQ does not say who is on strike
-      lastOut: lastOut, target: target,
+      lastOut: lastOut, target: target, innings: innings,
+      result: !done ? null : g.status === 'ABANDONED' ? 'Match abandoned' : resultFrom(teams),
       inningsSummary: firstOver ? now.team + ' finished on ' + now.runs + ' for ' + now.wickets + '.' +
         (target ? ' ' + shortTeam(other.name) + ' need ' + target + ' to win.' : '') : null,
       resultText: !done ? null : g.status === 'ABANDONED' ? 'Match abandoned' : resultFrom(teams) +

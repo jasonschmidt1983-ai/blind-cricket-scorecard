@@ -340,7 +340,7 @@ console.log('Game list');
 {
   Feed._reset();
   const games = Feed.getGames();
-  eq('four games listed', games.length, 4);
+  eq('five games listed', games.length, 5);
   check('grounds present', games.every(g => g.ground));
   check('completed game shows result', games.some(g => /TAS won by 5 wickets/.test(g.scoreLine)));
 }

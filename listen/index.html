@@ -3,88 +3,206 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NCIC Listen Mode — live blind cricket scores read aloud</title>
+<title>NCIC blind cricket scores: watch or listen</title>
 <style>
-  :root{--navy:#002855;--gold:#FFC72C;--bg:#0b1220;--card:#131f38;--text:#f5f7fb;--muted:#c3cede;--border:#2c3f6b}
+  /* Atkinson Hyperlegible Next: the Braille Institute's low vision typeface, SIL Open Font License (fonts/OFL-atkinson.txt). Headings and scores: Archivo, same licence. */
+  @font-face{font-family:Hyperlegible;src:url(fonts/atkinson-hyperlegible-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
+  @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+  :root{--bg:#F4F5F7;--s:#fff;--t:#16181D;--m:#4A5160;--b:#D5D9E0;--bs:#5B6474;--top:#002855;--topt:#fff;--go:#FFC72C;--got:#16181D;--focus:#1D4ED8;
+    --h:var(--team);--ht:var(--team-text);--num:var(--team-num);--bar:var(--team-bar);--now:var(--t);--track:var(--team-track);--pop:var(--team-pop);--team:#002855;--team-text:#fff;--team-bar:#FFC72C;--team-track:rgba(0,0,0,.5);--team-num:#FFC72C;--team-pop:#002855;--fs:19px;--big:Archivo,system-ui,sans-serif}
+  [data-look=dark]{--bg:#111214;--s:#1B1D20;--t:#F4F4F2;--m:#C3C6CB;--b:#383B41;--bs:#9A9EA6;--top:#111214;--topt:#F4F4F2;--focus:#fff;--h:#111214;--ht:#F4F4F2;--num:#FFC72C;--bar:#FFC72C;--now:#FFC72C;--track:#383B41;--pop:#FFC72C;color-scheme:dark}
+  [data-look=contrast]{--bg:#000;--s:#000;--t:#fff;--m:#fff;--b:#fff;--bs:#fff;--top:#000;--topt:#fff;--go:#FFD400;--got:#000;--focus:#fff;--h:#000;--ht:#fff;--num:#FFD400;--bar:#FFD400;--now:#FFD400;--track:#4A4A4A;--pop:#FFD400;color-scheme:dark}
+  [data-size=large]{--fs:24px}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:19px;line-height:1.5}
-  header{background:var(--navy);padding:18px 20px;border-bottom:4px solid var(--gold)}
-  header h1{margin:0;font-size:27px}
-  header p{margin:4px 0 0;color:var(--muted);font-size:17px}
-  main{max-width:760px;margin:0 auto;padding:20px}
-  h2{font-size:24px;margin:26px 0 10px}
-  .game{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}
-  .game h3{margin:0 0 4px;font-size:23px}
-  .meta{color:var(--muted);font-size:17px;margin:0 0 8px}
-  .scoreline{font-size:24px;font-weight:700;margin:6px 0}
-  .bigscore{font-size:34px;font-weight:800;margin:10px 0}
-  .last{color:var(--gold);font-size:20px;min-height:30px}
-  button{font-size:20px;font-weight:700;border:0;border-radius:12px;padding:16px 22px;min-height:56px;min-width:56px;cursor:pointer;margin:6px 6px 0 0;background:#26355a;color:var(--text)}
-  button.listen{background:var(--gold);color:#1a1400}
-  button.stop{background:#7a1f1f;color:#fff}
-  button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
-  .controls{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:18px;margin:20px 0}
-  label{display:block;margin:14px 0 4px;font-weight:600}
-  input[type=range]{width:100%;height:40px}
-  input[type=checkbox]{width:28px;height:28px;vertical-align:middle;margin-right:10px}
-  .status{font-size:17px;color:var(--muted)}
-  .note{font-size:16px;color:var(--muted)}
-  .hidden{display:none}
-  body.tent{font-size:23px}
-  body.tent .bigscore{font-size:48px}
-  body.tent .last{font-size:27px}
+  html{font-size:var(--fs);background:var(--bg);scroll-padding-bottom:6rem}
+  body{margin:0;font:400 1rem/1.5 Hyperlegible,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t)}
+  h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4,b{font-weight:600}h2,h3,h4{line-height:1.2}
+  h2{font-size:1.4rem}
+  .hidden{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .skip{position:absolute;left:-9999px}
-  .skip:focus{left:10px;top:10px;background:var(--gold);color:#000;padding:10px;z-index:10}
+  .skip:focus{left:8px;top:8px;background:var(--go);color:var(--got);padding:12px;z-index:10}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  .meta{color:var(--m)}
+
+  .top{background:var(--top);color:var(--topt);border-bottom:1px solid var(--b)}
+  .top .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;min-height:56px}
+  .top h1{font-size:1.15rem}
+  .top button{background:transparent;border-color:transparent;color:inherit;padding:0 4px;font-weight:400;text-decoration:underline;text-underline-offset:4px;font-size:1rem}
+  button{font:600 1.1rem/1.2 Hyperlegible,system-ui,sans-serif;min-height:56px;padding:8px 20px;border-radius:8px;border:2px solid var(--bs);background:var(--s);color:var(--t);cursor:pointer}
+  button.go{background:var(--go);color:var(--got);border-color:var(--go)}
+  :focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+  .top :focus-visible{outline-color:#fff}
+
+  .panel{background:var(--s);border-bottom:1px solid var(--b);padding:20px 0}
+  fieldset{border:0;margin:0 0 16px;padding:0}
+  legend{font-weight:600;padding:0 0 4px}
+  .choice{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-right:24px}
+  input[type=radio],input[type=checkbox]{width:28px;height:28px;margin:0;flex:none;accent-color:var(--bs)}
+  input[type=range]{width:100%;height:44px;accent-color:var(--bs)}
+  select{font:inherit;width:100%;min-height:56px;padding:8px 12px;color:var(--t);background:var(--s);border:2px solid var(--bs);border-radius:8px}
+
+  .day{margin:32px 0 8px}
+  .game{background:var(--s);border:1px solid var(--b);border-radius:8px;padding:16px;margin:0 0 12px}
+  .game h4{font-size:1.2rem}
+  .game .vs{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:relative;margin:-16px -16px 12px;font:800 1.2rem/1.15 var(--big);font-stretch:92%;overflow:hidden;border-radius:7px 7px 0 0}
+  .vs span{display:flex;align-items:center;min-height:92px;padding:12px 40px 12px 16px;overflow-wrap:anywhere}
+  .vs span:last-child{padding:12px 16px 12px 40px;justify-content:flex-end;text-align:right}
+  .vs i{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);display:grid;place-items:center;background:url(img/ball.webp) center/contain;color:#12141A;font-style:normal}
+  [data-look=contrast] .vs span{background:#000!important;color:#fff!important}[data-look=contrast] .vs{border-bottom:2px solid #fff}[data-look=contrast] .vs i{background:#fff;border-radius:50%}
+  .game button{margin-top:12px;width:100%}
+
+  /* The game: team colour, the ball, then a sheet with the card. */
+  .ingame .top{background:var(--h);color:var(--ht);border:0}
+  .ingame{background:var(--s)}
+  #hero{background:var(--h);color:var(--ht);text-align:center;overflow:hidden}
+  .team{font:800 1.8rem/1.1 var(--big);font-stretch:108%;overflow-wrap:anywhere}
+  .ball{display:block;width:min(100% + 24px,420px,68vh);min-width:260px;margin:4px auto 0;overflow:visible}
+  @media (max-width:460px){.ball{width:min(calc(100% + 24px),68vh);margin-left:50%;transform:translateX(-50%)}}
+  .ball circle{fill:none}
+  .ball .track,.ball .fill,.ball .gap{stroke-width:26}
+  .ball .track{stroke:var(--track)}.ball .fill{stroke:var(--bar)}.ball .gap{stroke:var(--h)}
+  .ball .fill{transition:stroke-dasharray .6s ease-out}
+  .waves{stroke:var(--ht);stroke-width:5;stroke-linecap:round}
+  .w0{opacity:.75}.w1{opacity:.5}.w2{opacity:.3}
+  .talking .waves circle{animation:sound 1.5s ease-in-out infinite}
+  .talking .w1{animation-delay:.2s!important}.talking .w2{animation-delay:.4s!important}
+  @keyframes sound{0%,100%{opacity:.2}40%{opacity:1}}
+  .ball .skin{fill:#fff}
+  [data-look=contrast] .ball image{display:none}
+  .ball text{font-family:var(--big);font-weight:800;text-anchor:middle;fill:#12141A}
+  .ball .runs{font-size:158px;font-stretch:88%;letter-spacing:-.04em}
+  .ball .long{font-size:122px;font-stretch:80%}
+  .ball .wkts{font-size:42px}
+  @media (prefers-reduced-motion:reduce){.ball .fill{transition:none}.talking .waves circle{animation:none;opacity:1}}
+  .chase{padding:8px 0 24px}
+  .need,.chase p,.team{text-wrap:balance}
+  .need{font:800 1.8rem/1.1 var(--big);font-stretch:88%;margin:0 0 8px}
+  .side{background:var(--s);color:var(--t);text-align:left;margin:0 -20px;padding:24px 20px 0;border-radius:28px 28px 0 0}
+  .side h3,summary h3,summary h2{font:800 1.25rem/1.2 var(--big)}
+  .side p+h3{margin-top:20px}
+  .line{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid var(--b);padding:6px 0;font-size:1.2rem}
+  .line span{overflow-wrap:anywhere}
+  .line b{font:800 2.1rem/1.2 var(--big);font-stretch:80%;color:var(--pop);white-space:nowrap}
+
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--s);border-top:1px solid var(--b);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+  .dock .wrap{display:flex;gap:12px}
+  .dock button{min-height:64px;flex:1 1 auto;min-width:0;padding:8px}
+  .dock .go{flex-grow:1.6;display:flex;align-items:center;justify-content:center;gap:12px}
+  .dock svg{width:28px;height:28px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none;flex:none}
+  #listenView{padding-bottom:7rem}
+  @media (max-height:460px){.dock{position:static}#listenView{padding-bottom:0}}
+
+  .said{padding-top:16px}
+  details{border-top:2px solid var(--b);margin:0}
+  #card{margin-top:16px}
+  summary{min-height:56px;padding:8px 0;display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"";width:12px;height:12px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg);margin:-6px 4px 0 0;flex:none}
+  details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
+  summary h3,summary h2{flex:1}
+  details>:last-child{margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:600;padding:12px 0 0}
+  th,td{text-align:right;padding:8px 0 8px 10px;font-weight:400;vertical-align:top}
+  th:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+  thead th{color:var(--m);font-size:.9rem;vertical-align:bottom}
+  tbody tr{border-top:1px solid var(--b)}
+  small{display:block;font-size:.9rem;line-height:1.35;color:var(--m)}
+  .key{font:800 1.6rem/1.1 var(--big);font-stretch:80%}
+  .bat tbody tr{position:relative}.bat tbody th,.bat tbody td{padding-bottom:18px}
+  .bat i{position:absolute;left:0;bottom:4px;height:6px;border-radius:3px;background:var(--pop)}
+  .now th{font-weight:600}.now small:not(.narrow){color:var(--now)}.now .narrow{font-weight:400}
+  .sum{border-top:1px solid var(--b);padding:8px 0}
+  .narrow{display:none}
+  [data-size=large] .narrow{display:block}
+  [data-size=large] .wide{display:none}
+  @media (max-width:359px){.narrow{display:block}.wide{display:none}}
+
+  /* Wide screens: ball on the left, the words on the right. */
+  @media (min-width:800px){
+    .ingame .top .wrap{max-width:1100px}
+    #hero .wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:0 5%;padding-top:16px;padding-bottom:32px;text-align:left}
+    #hero .ball{grid-column:1;grid-row:1/5;align-self:center;width:min(100%,72vh)}
+    #hero .team{grid-column:2;grid-row:1;align-self:end;font-size:2.6rem}
+    #hero .chase{grid-column:2;grid-row:2;padding:12px 0 16px}#hero .need{font-size:2.6rem;color:var(--num)}
+    #hero .side{grid-column:2;grid-row:3;background:none;color:inherit;margin:0;padding:0}
+    #hero .side .line{border-color:currentColor}#hero .side b{color:inherit}
+  }
+  /* Big board: fills a TV or tablet. */
+  .board #card,.board .settings,.board .said{display:none}
+  .board #listenView{padding-bottom:0}
+  .board .dock{position:static}
+  .board .top .wrap,.board #hero .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
+  .board #hero{font-size:clamp(1rem,2.3vw,2.6rem)}
+  .board #hero h3{font-size:1em}.board #hero .line{font-size:1.15em}.board #hero .line b{font-size:1.7em}
+  .board #hero .team{font-size:2em}.board #hero .need{font-size:2.5em}
+  @media (min-width:800px){.board #hero .wrap{min-height:calc(100vh - 60px)}.board #hero .ball{width:min(100%,82vh)}}
 </style>
 </head>
 <body>
-<a class="skip" href="#main">Skip to games</a>
+<a class="skip" href="#main">Skip to scores</a>
 <header>
-  <h1>NCIC Listen Mode</h1>
-  <p id="intro">Live blind cricket scores, read aloud. Pick a game, tap Listen, and every score change is spoken.</p>
+  <div class="top"><div class="wrap">
+    <h1 id="siteName">NCIC blind cricket scores</h1>
+    <button id="backBtn" class="hidden">‹ All games</button>
+    <button id="displayBtn" aria-expanded="false" aria-controls="displayPanel">Display</button>
+  </div></div>
+  <section id="displayPanel" class="panel hidden" aria-label="Display settings"><div class="wrap">
+    <fieldset><legend>Colours</legend>
+      <label class="choice"><input type="radio" name="look" value="auto"> Match my device</label>
+      <label class="choice"><input type="radio" name="look" value="light"> Team colours</label>
+      <label class="choice"><input type="radio" name="look" value="dark"> Dark</label>
+      <label class="choice"><input type="radio" name="look" value="contrast"> High contrast</label>
+    </fieldset>
+    <fieldset><legend>Text size</legend>
+      <label class="choice"><input type="radio" name="size" value="standard"> Standard</label>
+      <label class="choice"><input type="radio" name="size" value="large"> Large</label>
+    </fieldset>
+    <label class="choice"><input type="checkbox" id="tentMode"> Big board, for a TV or tablet. Hides the full card.</label>
+  </div></section>
 </header>
 <main id="main">
 
-  <section id="listView" aria-labelledby="listH">
-    <h2 id="listH">Today's games</h2>
-    <p class="status" id="listStatus">Demo feed: simulated NCIC games. In the live version this page reads PlayHQ scores.</p>
+  <section id="listView" class="wrap" aria-labelledby="listH">
+    <h2 id="listH" style="margin-top:24px">Practice games</h2>
+    <p class="meta" id="listStatus">Practice games with simulated scores. The live page reads PlayHQ.</p>
     <div id="gameList"></div>
   </section>
 
-  <section id="listenView" class="hidden" aria-labelledby="listenH">
-    <button id="backBtn" aria-label="Back to game list">← All games</button>
-    <div class="game">
-      <h2 id="listenH">Game</h2>
-      <p class="meta" id="listenMeta"></p>
-      <p class="bigscore" id="bigScore" aria-live="polite"></p>
-      <p class="last" id="lastSpoken" aria-live="polite">Press Listen to hear the scores.</p>
-      <button class="listen" id="listenBtn">▶ Listen</button>
-      <button id="repeatBtn">↺ Repeat last</button>
-      <button class="stop" id="stopBtn">■ Stop</button>
-      <p class="status" id="feedStatus" role="status"></p>
+  <section id="listenView" class="hidden" aria-label="Game">
+    <div id="hero"><div class="wrap" id="heroBody"></div></div>
+    <div class="dock"><div class="wrap">
+      <button class="go" id="listenBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><span id="listenLabel">Listen</span></button>
+      <button id="repeatBtn">Repeat</button>
+    </div></div>
+    <div class="wrap">
+      <p class="meta said" id="feedStatus" role="status"></p>
+      <p class="said" id="lastSpoken">Tap Listen to hear the scores.</p>
+      <div id="card"></div>
+      <details class="settings">
+        <summary><h2>Sound settings</h2></summary>
+        <label for="rate">Speaking speed</label>
+        <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1" aria-describedby="rateNote">
+        <p class="meta" id="rateNote">Slide left for slower, right for faster.</p>
+        <label for="voiceSel">Voice</label>
+        <select id="voiceSel">
+          <option value="scotty" selected>Scotty, with the phone voice for names and results</option>
+          <option value="device">Phone voice only</option>
+        </select>
+        <p class="meta" id="voiceStatus">Scotty's clips loading…</p>
+        <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads)</label>
+        <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
+      </details>
     </div>
-
-    <section class="controls" aria-labelledby="optH">
-      <h2 id="optH">Listening options</h2>
-      <label for="rate">Speaking speed</label>
-      <input type="range" id="rate" min="0.7" max="1.3" step="0.05" value="1" aria-describedby="rateNote">
-      <p class="note" id="rateNote">Slide left for slower, right for faster.</p>
-      <label for="voiceSel">Voice</label>
-      <select id="voiceSel" style="font-size:19px;padding:12px;min-height:56px;width:100%">
-        <option value="scotty" selected>Scotty's voice (scores and calls; phone voice reads names, chases and results)</option>
-        <option value="device">Device voice only</option>
-      </select>
-      <p class="note" id="voiceStatus">Scotty's clips loading…</p>
-      <label><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads in the breaks)</label>
-      <label><input type="checkbox" id="tentMode"> Team tent mode (bigger text, screen stays awake)</label>
-      <p class="note">No login. No app to install. One tap on Listen and every score change is spoken until you press Stop. Untick "Just the scores" to hear cricket trivia, clean jokes and silly fake ads in the breaks, in the phone voice.</p>
-    </section>
   </section>
 
 </main>
+<p class="sr" id="bigScore" aria-live="polite"></p>
 
 <script src="mock-feed.js"></script>
 <script src="real-feed.js"></script>
+<script src="scorecard.js"></script>
 <script src="listen-engine.js"></script>
 <script src="filler.js"></script>
 <script src="voice.js"></script>
@@ -107,7 +225,10 @@
   var AGE_NOTE = REAL ? 'PlayHQ score. It may be a few minutes old.' : '';
 
   var Engine = window.ListenEngine;
+  var Card = window.Scorecard;
   var $ = function (id) { return document.getElementById(id); };
+  // Setting the same text again makes some screen readers repeat it.
+  function setText(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
 
   // ===== Speech: Scotty's recorded voice + device speech fallback =====
   function pickVoice() {
@@ -236,28 +357,27 @@
   var wakeLock = null;
 
   // ===== Game list =====
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
-  }
+  var esc = Card.esc;
   var shownList = null;
   function renderList() {
     if (REAL) {
-      $('listStatus').textContent = Feed.listState() === null ? 'Loading games from PlayHQ…'
+      setText('listStatus', Feed.listState() === null ? 'Loading games from PlayHQ…'
         : Feed.listState() ? 'Scores come from PlayHQ and may be a few minutes old.'
-        : 'Could not reach PlayHQ. Trying again in a minute.';
+        : 'Could not reach PlayHQ. Trying again in a minute.');
     }
     var games = Feed.getGames();
     var byGround = {};
     games.forEach(function (g) { var k = g.group || g.ground; (byGround[k] = byGround[k] || []).push(g); });
     var html = '';
     Object.keys(byGround).forEach(function (ground) {
-      html += '<h3>' + esc(ground) + '</h3>';
+      html += '<h3 class="day">' + esc(ground) + '</h3>';
       byGround[ground].forEach(function (g) {
         var ready = g.ready !== false;
-        html += '<div class="game"><h3>' + esc(ready ? g.homeTeam + ' v ' + g.awayTeam : (g.round || 'Game') + ': teams to be decided') + '</h3>' +
-          (REAL ? '<p class="meta">' + esc(g.ground) + '</p>' : '') +
-          '<p class="scoreline">' + esc(g.scoreLine) + '</p>' +
-          (ready ? '<button data-game="' + esc(g.gameId) + '" aria-label="Listen to ' + esc(g.homeTeam + ' versus ' + g.awayTeam + (REAL ? ', ' + g.group : '')) + '">▶ Listen to this game</button>' : '') + '</div>';
+        var side = function (team) { var c = Card.colours(team); return '<span style="background:' + c.back + ';color:' + c.text + '">' + esc(team) + '</span>'; };
+        html += '<div class="game">' + (ready ? '<h4 class="vs">' + side(g.homeTeam) + ' <i>v</i> ' + side(g.awayTeam) + '</h4>'
+          : '<h4>' + esc(g.round || 'Game') + ': teams to be decided</h4>') +
+          '<p>' + esc(g.scoreLine) + '</p>' + (REAL ? '<p class="meta">' + esc(g.ground) + '</p>' : '') +
+          (ready ? '<button data-game="' + esc(g.gameId) + '" aria-label="Open ' + esc(g.homeTeam + ' versus ' + g.awayTeam + (REAL ? ', ' + g.group : '')) + '">Open game</button>' : '') + '</div>';
       });
     });
     if (html === shownList) return; // rebuilding would throw a screen reader off its place
@@ -276,30 +396,40 @@
     feedDownSince = null;
     $('listView').classList.add('hidden');
     $('listenView').classList.remove('hidden');
-    $('listenH').textContent = 'Game';
-    $('listenMeta').textContent = '';
+    document.body.classList.add('ingame');
+    $('siteName').classList.add('hidden');
+    $('backBtn').classList.remove('hidden');
+    $('heroBody').innerHTML = '<h2 class="team">Loading the game</h2>';
+    $('card').innerHTML = '';
     $('bigScore').textContent = '';
-    $('lastSpoken').textContent = 'Press Listen to hear the scores.';
-    $('feedStatus').textContent = '';
+    $('lastSpoken').textContent = 'Tap Listen to hear the scores.';
+    setText('feedStatus', '');
     var res = Feed.getSummary(gameId);
     if (res.ok) showGame(res.summary);
-    if (REAL) { if (!res.ok) $('feedStatus').textContent = 'Loading the score…'; poll(); }
-    $('listenBtn').focus();
+    if (REAL) { if (!res.ok) setText('feedStatus', 'Loading the score…'); poll(); }
+    window.scrollTo(0, 0);
+    $('listenBtn').focus({ preventScroll: true });
     try { history.replaceState(null, '', '?game=' + gameId); } catch (e) {}
   }
 
   function showGame(s) {
     current = s;
-    $('listenH').textContent = s.homeTeam + ' v ' + s.awayTeam;
-    $('listenMeta').textContent = s.ground + ' · ' + s.oversPerInnings + ' overs a side';
+    var row = Feed.getGames().filter(function (g) { return g.gameId === s.gameId; })[0];
+    var c = Card.colours(Card.lead(s)), root = document.documentElement.style;
+    root.setProperty('--team', c.back);
+    root.setProperty('--team-text', c.text);
+    root.setProperty('--team-bar', c.bar);
+    root.setProperty('--team-track', c.track);
+    root.setProperty('--team-num', c.num);
+    root.setProperty('--team-pop', c.pop);
+    Card.patch($('heroBody'), Card.hero(s, row));
+    Card.patch($('card'), Card.card(s));
     updateScoreDisplay(s);
   }
 
+  // Screen readers hear changes here, but not while Listen is already speaking them.
   function updateScoreDisplay(s) {
-    if (s.status === 'not_started') $('bigScore').textContent = 'No score yet.';
-    else if (s.status === 'completed') $('bigScore').textContent = s.resultText;
-    else if (s.status === 'innings_break') $('bigScore').textContent = s.inningsSummary;
-    else $('bigScore').textContent = Engine.scoreLine(s) + '.';
+    if (!listening) setText('bigScore', Card.sentence(s));
   }
 
   // ===== Polling =====
@@ -316,13 +446,13 @@
     var res = Feed.getSummary(id);
     if (!res.ok) {
       if (!feedDownSince) feedDownSince = Date.now();
-      $('feedStatus').textContent = 'Waiting for score update.' + (current ? ' Last score is still on screen.' : '');
+      setText('feedStatus', 'Waiting for score update.' + (current ? ' Last score is still on screen.' : ''));
       return;
     }
     if (feedDownSince) {
       var downFor = Date.now() - feedDownSince;
       feedDownSince = null;
-      $('feedStatus').textContent = AGE_NOTE || 'Live. Score feed connected.';
+      setText('feedStatus', AGE_NOTE || 'Live. Score feed connected.');
       if (downFor >= FEED_DOWN_ANNOUNCE_MS && listening && prevSummary && res.summary.status === 'in_progress') {
         var recEv = Engine.diffEvent(null, res.summary);
         recEv.text = 'Score feed reconnected. ' + Engine.scoreLine(res.summary) + '.';
@@ -335,7 +465,7 @@
     }
     var next = res.summary;
     showGame(next);
-    if (REAL) $('feedStatus').textContent = AGE_NOTE;
+    if (REAL) setText('feedStatus', AGE_NOTE);
     if (listening) {
       var ev = Engine.diffEvent(prevSummary, next);
       prevSummary = next; // before anything that could throw, or old wickets repeat
@@ -362,6 +492,9 @@
     if (!currentId) return;
     listening = true;
     prevSummary = null;
+    setText('bigScore', '');
+    setText('listenLabel', 'Stop');
+    document.body.classList.add('talking');
     getCtx(); // unlock audio on the Listen tap
     var res = Feed.getSummary(currentId);
     if (!res.ok) queue.sayScore({ text: 'Loading the score.' }); // also unlocks speech on iPhone; the score follows
@@ -371,16 +504,18 @@
       updateScoreDisplay(res.summary);
     }
     filler.start();
-    if (res.ok || !REAL) $('feedStatus').textContent = AGE_NOTE || 'Live. Score changes will be read aloud.';
+    if (res.ok || !REAL) setText('feedStatus', AGE_NOTE || 'Live. Score changes will be read aloud.');
     if ($('tentMode').checked) requestWakeLock();
   }
 
   function stopListening() {
     listening = false;
+    setText('listenLabel', 'Listen');
+    document.body.classList.remove('talking');
     filler.stop();
     queue.stopAll();
     releaseWakeLock();
-    if (current) $('feedStatus').textContent = 'Stopped. Press Listen to start again.';
+    if (current) setText('feedStatus', 'Stopped. Tap Listen to start again.');
   }
 
   function requestWakeLock() {
@@ -392,23 +527,29 @@
     if (wakeLock) { wakeLock.release(); wakeLock = null; }
   }
 
-  $('listenBtn').addEventListener('click', startListening);
-  $('stopBtn').addEventListener('click', stopListening);
+  $('listenBtn').addEventListener('click', function () { if (listening) stopListening(); else startListening(); });
   $('repeatBtn').addEventListener('click', function () {
     if (queue.lastScoreItem) queue.sayScore(queue.lastScoreItem);
   });
   $('backBtn').addEventListener('click', function () {
+    var leaving = currentId;
     stopListening();
     current = null;
     currentId = null;
     $('listenView').classList.add('hidden');
     $('listView').classList.remove('hidden');
+    document.body.classList.remove('ingame');
+    $('siteName').classList.remove('hidden');
+    $('backBtn').classList.add('hidden');
+    $('bigScore').textContent = '';
     renderList();
+    var from = document.querySelector('[data-game="' + CSS.escape(leaving || '') + '"]');
+    if (from) from.focus();
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   });
   $('tentMode').addEventListener('change', function (e) {
-    document.body.classList.toggle('tent', e.target.checked);
-    if (e.target.checked && listening) requestWakeLock();
+    document.body.classList.toggle('board', e.target.checked);
+    if (e.target.checked) requestWakeLock();
     if (!e.target.checked) releaseWakeLock();
   });
   $('justScores').addEventListener('change', function (e) {
@@ -426,10 +567,35 @@
     }
   });
 
+  // ===== Display settings, kept on this device =====
+  var wantsDark = matchMedia('(prefers-color-scheme: dark)');
+  var wantsContrast = matchMedia('(prefers-contrast: more)');
+  var display = { look: 'auto', size: 'standard' };
+  try { display = Object.assign(display, JSON.parse(localStorage.getItem('bc-listen-display') || '{}')); } catch (e) {}
+  function applyDisplay() {
+    var look = display.look !== 'auto' ? display.look : wantsContrast.matches ? 'contrast' : wantsDark.matches ? 'dark' : 'light';
+    document.documentElement.dataset.look = look;
+    document.documentElement.dataset.size = display.size;
+  }
+  ['look', 'size'].forEach(function (name) {
+    Array.prototype.forEach.call(document.getElementsByName(name), function (input) {
+      input.checked = input.value === display[name];
+      input.addEventListener('change', function () {
+        display[name] = input.value;
+        try { localStorage.setItem('bc-listen-display', JSON.stringify(display)); } catch (e) {}
+        applyDisplay();
+      });
+    });
+  });
+  [wantsDark, wantsContrast].forEach(function (q) { if (q.addEventListener) q.addEventListener('change', applyDisplay); });
+  $('displayBtn').addEventListener('click', function () {
+    var open = $('displayPanel').classList.toggle('hidden') === false;
+    $('displayBtn').setAttribute('aria-expanded', String(open));
+  });
+  applyDisplay();
+
   // ===== Boot =====
   if (REAL) {
-    document.title = 'NCIC Listen Mode: PlayHQ scores read aloud';
-    $('intro').textContent = 'Blind cricket scores from PlayHQ, read aloud. Pick a game and tap Listen. Scores may be a few minutes old.';
     $('listH').textContent = 'Games and results';
   }
   loadScotty();

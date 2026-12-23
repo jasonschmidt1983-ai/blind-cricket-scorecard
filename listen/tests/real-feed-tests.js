@@ -6,6 +6,8 @@ const assert = require('assert');
 const Real = require('../real-feed.js');
 const Engine = require('../listen-engine.js');
 const Scotty = require('../scotty-voice.js');
+const Card = require('../scorecard.js');
+const Mock = require('../mock-feed.js');
 
 const GRADE = '88e25a20-db12-4b9c-940b-d21ee4e5641d', GAME = '11111111-2222-3333-4444-555555555555';
 const inns = (n, id, runs, outs, overs, limit = 20, fow = []) => ({
@@ -59,11 +61,46 @@ const raw = (status, periods, oa = null, ov = null) => ({
       const r = await hit('/games');
       assert.equal(r.status, 502); assert.equal(r.headers.get('cache-control'), 'no-store');
     },
-    async 'only batters who are out are named, hidden players never'() {
+    async 'players who have not batted or bowled are not named, hidden players never'() {
       upstream[sumPath] = { data: raw('IN_PROGRESS', [inns(1, 'a', 40, 2, 6, 20, [{ sequenceNo: 1, appearanceId: 'p1', batterScore: 9 }, { sequenceNo: 2, appearanceId: 'p2', batterScore: 4 }])]) };
       const text = await (await hit(`/games/${GAME}/summary`)).text();
       assert.ok(text.includes('Casey Example')); assert.ok(!/Secret|Person|Notout/.test(text));
       assert.deepEqual(Real.normalise(JSON.parse(text).game).lastOut, { name: 'Batter', runs: 4 });
+    },
+    async 'full card: names, hidden players, extras, bowling'() {
+      const st = (o) => Object.entries(o).map(([type, value]) => ({ type, value }));
+      const p = inns(1, 'a', 40, 1, 6, 20, [{ sequenceNo: 1, appearanceId: 'p1', batterScore: 9, runs: 22 }]);
+      p.teams[0].statistics.push(...st({ TOTAL_EXTRAS: 3 }));
+      p.teams[0].appearances = [
+        { id: 'p3', displayOrder: 2, status: 'NOT_OUT', statistics: st({ TOTAL_RUNS: 28, BALLS_FACED: 20, FOURS: 3, SIXES: 0, STRIKE_RATE: 140 }) },
+        { id: 'p1', displayOrder: 1, status: 'OUT', statistics: st({ TOTAL_RUNS: 9, BALLS_FACED: 11, FOURS: 1, SIXES: 0 }) },
+        { id: 'p4', displayOrder: 3, status: 'DID_NOT_BAT', statistics: [] }];
+      p.teams[1].appearances = [{ id: 'p2', displayOrder: 1, status: null, statistics: st({ OVERS: 3.4, RUNS: 21, WICKETS: 1, MAIDENS: 0 }) }];
+      const game = raw('IN_PROGRESS', [p]);
+      game.appearances.push({ id: 'p4', firstName: 'Waiting', lastName: 'Bench', visible: true });
+      const s = await through(game), text = await (await hit(`/games/${GAME}/summary`)).text(), i = s.innings[0];
+      assert.ok(!/Secret|Person|Waiting|Bench/.test(text));
+      assert.deepEqual(i.batting.map((b) => [b.name, b.status, b.runs, b.balls, b.fours]), [['Casey Example', 'OUT', 9, 11, 1], ['Notout Player', 'NOT_OUT', 28, 20, 3]]);
+      assert.deepEqual(i.bowling.map((b) => [b.name, b.overs, b.runs, b.wickets]), [['Bowler', 3.4, 21, 1]]);
+      const html = Card.card(s);
+      assert.ok(html.includes('Extras 3 (3 wides)')); assert.ok(html.includes('Victoria bowling')); assert.ok(html.includes('batting, not out'));
+      assert.ok(Card.hero(s).includes('Wicket fell at 22'));
+    },
+    async 'older proxy replies still show the score, without a card'() {
+      const g = { id: GAME, status: 'IN_PROGRESS', teams: raw('', []).teams, players: [], periods: [{ sequenceNo: 1, teams: [{ id: 'a', statistics: [{ type: 'TOTAL_SCORE', value: 30 }, { type: 'TOTAL_OVERS', value: 4 }], fallOfWickets: [{ sequenceNo: 1, appearanceId: 'x', batterScore: 2 }] }] }] };
+      const s = Real.normalise(g);
+      assert.equal(Card.card(s), ''); assert.ok(Card.hero(s).includes('>30<')); assert.ok(!/null|undefined|NaN/.test(Card.hero(s)));
+    },
+    'practice card adds up, chase in words, names escaped'() {
+      const s = Mock.getSummary('act-qld').summary;
+      for (const i of s.innings) {
+        assert.equal(i.batting.reduce((n, b) => n + b.runs, i.extras.total), i.runs);
+        assert.equal(i.batting.filter((b) => b.status === 'OUT').length, i.wickets);
+      }
+      assert.equal(Card.sentence(s), 'QLD 87 for 3, 11.2 overs. Need 64 from 52 balls.');
+      assert.ok(Card.hero(s).includes('Wickets fell at 31, 58 and 79'));
+      s.innings[1].batting[0].name = '<img src=x>';
+      assert.ok(!Card.card(s).includes('<img'));
     },
     async 'not started, first innings, break, chase, result'() {
       const empty = [inns(1, 'a', null, null, null), inns(2, 'v', null, null, null)];
@@ -76,6 +113,7 @@ const raw = (status, periods, oa = null, ov = null) => ({
       const s3 = await through(raw('IN_PROGRESS', [inns(1, 'a', 150, 9, 20), inns(2, 'v', 30, 0, 3)]));
       assert.deepEqual([s3.status, s3.inningsNumber, s3.battingTeam, s3.bowlingTeam, s3.target], ['in_progress', 2, 'Victoria', 'ACT', 151]);
       const s4 = await through(raw('FINAL', [inns(1, 'a', 150, 9, 20), inns(2, 'v', 152, 0, 13.5)], 'LOST', 'WON'));
+      assert.equal(Card.lead(s4), 'Victoria'); assert.equal(Card.lead(s2), 'ACT');
       assert.equal(s4.resultText, 'Victoria won. ACT 150 for 9, Victoria 152 for 0');
       const say = [null, s0, s1, s2, s3, s4].map((x, i, all) => i && Engine.diffAnnouncement(all[i - 1], x)).slice(1);
       assert.deepEqual(say, [
