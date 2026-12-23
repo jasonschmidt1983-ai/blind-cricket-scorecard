@@ -41,7 +41,7 @@
 <a class="skip" href="#main">Skip to games</a>
 <header>
   <h1>NCIC Listen Mode</h1>
-  <p>Live blind cricket scores, read aloud. Pick a game, tap Listen, and every score change is spoken.</p>
+  <p id="intro">Live blind cricket scores, read aloud. Pick a game, tap Listen, and every score change is spoken.</p>
 </header>
 <main id="main">
 
@@ -84,6 +84,7 @@
 </main>
 
 <script src="mock-feed.js"></script>
+<script src="real-feed.js"></script>
 <script src="listen-engine.js"></script>
 <script src="filler.js"></script>
 <script src="voice.js"></script>
@@ -92,12 +93,18 @@
 (function () {
   'use strict';
 
-  // ===== Configuration (demo values; production values in comments) =====
-  var Feed = window.MockFeed;          // GO LIVE: swap this one line for the real PlayHQ feed module.
-  var POLL_MS = 4000;                  // production: 18000 (15-20s)
-  var FILLER_IDLE_MS = 25000;          // production: 180000 (about 3 minutes)
-  var FILLER_GAP_MS = 9000;            // pause between filler items
-  var FEED_DOWN_ANNOUNCE_MS = 12000;   // production: 60000 (announce reconnect only if down over a minute)
+  // ===== Configuration =====
+  // GO LIVE: put the deployed proxy address here (see proxy/README.md). Empty = practice games.
+  var PLAYHQ_PROXY_URL = '';
+  var params = new URLSearchParams(location.search);
+  var practice = params.has('demo') || /^[a-z]+-[a-z]+$/.test(params.get('game') || ''); // ?game=act-nsw
+  var REAL = !!PLAYHQ_PROXY_URL && !practice;
+  var Feed = REAL ? window.RealFeed.create(PLAYHQ_PROXY_URL) : window.MockFeed;
+  var POLL_MS = REAL ? 60000 : 4000;           // PlayHQ replies can be up to 5 minutes old anyway
+  var FILLER_IDLE_MS = REAL ? 180000 : 25000;
+  var FILLER_GAP_MS = 9000;                    // pause between filler items
+  var FEED_DOWN_ANNOUNCE_MS = REAL ? 90000 : 12000;
+  var AGE_NOTE = REAL ? 'PlayHQ score. It may be a few minutes old.' : '';
 
   var Engine = window.ListenEngine;
   var $ = function (id) { return document.getElementById(id); };
@@ -188,7 +195,12 @@
 
   // Turn a diff event into a speakable item with Scotty segments.
   function itemForEvent(ev) {
-    return { text: ev.text, segments: Scotty.segmentsForEvent(ev) };
+    var item = { text: ev.text, segments: Scotty.segmentsForEvent(ev) };
+    if (AGE_NOTE && ev.type === 'welcome') { // say it once, when listening starts
+      item.text += ' ' + AGE_NOTE;
+      item.segments = item.segments.concat([{ tts: AGE_NOTE }]);
+    }
+    return item;
   }
 
   // ===== Filler =====
@@ -198,6 +210,7 @@
     var mine = games.filter(function (g) { return g.gameId === current.gameId; })[0];
     var others = games.filter(function (g) { return g.gameId !== current.gameId && g.status !== 'completed'; })
       .map(function (g) { return g.homeTeam + ' versus ' + g.awayTeam + ': ' + g.scoreLine; }).join('. ');
+    if (!mine) return '';
     var text = 'Score recap. ' + mine.homeTeam + ' versus ' + mine.awayTeam + ': ' + mine.scoreLine + '.';
     if (others) text += ' Around the grounds: ' + others + '.';
     return text;
@@ -214,6 +227,7 @@
   });
 
   // ===== State =====
+  var currentId = null;      // selected game, set before its score has loaded
   var current = null;        // selected game summary state
   var prevSummary = null;
   var listening = false;
@@ -222,19 +236,32 @@
   var wakeLock = null;
 
   // ===== Game list =====
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+  }
+  var shownList = null;
   function renderList() {
+    if (REAL) {
+      $('listStatus').textContent = Feed.listState() === null ? 'Loading games from PlayHQ…'
+        : Feed.listState() ? 'Scores come from PlayHQ and may be a few minutes old.'
+        : 'Could not reach PlayHQ. Trying again in a minute.';
+    }
     var games = Feed.getGames();
     var byGround = {};
-    games.forEach(function (g) { (byGround[g.ground] = byGround[g.ground] || []).push(g); });
+    games.forEach(function (g) { var k = g.group || g.ground; (byGround[k] = byGround[k] || []).push(g); });
     var html = '';
-    Object.keys(byGround).sort().forEach(function (ground) {
-      html += '<h3>' + ground + '</h3>';
+    Object.keys(byGround).forEach(function (ground) {
+      html += '<h3>' + esc(ground) + '</h3>';
       byGround[ground].forEach(function (g) {
-        html += '<div class="game"><h3>' + g.homeTeam + ' v ' + g.awayTeam + '</h3>' +
-          '<p class="scoreline">' + g.scoreLine + '</p>' +
-          '<button data-game="' + g.gameId + '" aria-label="Listen to ' + g.homeTeam + ' versus ' + g.awayTeam + '">▶ Listen to this game</button></div>';
+        var ready = g.ready !== false;
+        html += '<div class="game"><h3>' + esc(ready ? g.homeTeam + ' v ' + g.awayTeam : (g.round || 'Game') + ': teams to be decided') + '</h3>' +
+          (REAL ? '<p class="meta">' + esc(g.ground) + '</p>' : '') +
+          '<p class="scoreline">' + esc(g.scoreLine) + '</p>' +
+          (ready ? '<button data-game="' + esc(g.gameId) + '" aria-label="Listen to ' + esc(g.homeTeam + ' versus ' + g.awayTeam + (REAL ? ', ' + g.group : '')) + '">▶ Listen to this game</button>' : '') + '</div>';
       });
     });
+    if (html === shownList) return; // rebuilding would throw a screen reader off its place
+    shownList = html;
     $('gameList').innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (btn) {
       btn.addEventListener('click', function () { openGame(btn.getAttribute('data-game')); });
@@ -243,55 +270,72 @@
 
   function openGame(gameId) {
     stopListening();
-    var res = Feed.getSummary(gameId);
-    current = res.ok ? res.summary : null;
+    currentId = gameId;
+    current = null;
     prevSummary = null;
+    feedDownSince = null;
     $('listView').classList.add('hidden');
     $('listenView').classList.remove('hidden');
-    if (current) {
-      $('listenH').textContent = current.homeTeam + ' v ' + current.awayTeam;
-      $('listenMeta').textContent = current.ground + ' · ' + current.oversPerInnings + ' overs a side';
-      updateScoreDisplay(current);
-    }
+    $('listenH').textContent = 'Game';
+    $('listenMeta').textContent = '';
+    $('bigScore').textContent = '';
     $('lastSpoken').textContent = 'Press Listen to hear the scores.';
     $('feedStatus').textContent = '';
+    var res = Feed.getSummary(gameId);
+    if (res.ok) showGame(res.summary);
+    if (REAL) { if (!res.ok) $('feedStatus').textContent = 'Loading the score…'; poll(); }
     $('listenBtn').focus();
     try { history.replaceState(null, '', '?game=' + gameId); } catch (e) {}
   }
 
+  function showGame(s) {
+    current = s;
+    $('listenH').textContent = s.homeTeam + ' v ' + s.awayTeam;
+    $('listenMeta').textContent = s.ground + ' · ' + s.oversPerInnings + ' overs a side';
+    updateScoreDisplay(s);
+  }
+
   function updateScoreDisplay(s) {
-    if (s.status === 'completed') $('bigScore').textContent = s.resultText;
+    if (s.status === 'not_started') $('bigScore').textContent = 'No score yet.';
+    else if (s.status === 'completed') $('bigScore').textContent = s.resultText;
     else if (s.status === 'innings_break') $('bigScore').textContent = s.inningsSummary;
     else $('bigScore').textContent = Engine.scoreLine(s) + '.';
   }
 
   // ===== Polling =====
   function poll() {
-    Feed.tick();
+    var id = currentId;
+    var wait = Feed.tick(id);
+    if (wait && wait.then) wait.then(function () { afterPoll(id); });
+    else afterPoll(id);
+  }
+
+  function afterPoll(id) {
     renderListScoresOnly();
-    if (!current) return;
-    var res = Feed.getSummary(current.gameId);
+    if (!id || id !== currentId) return; // moved to another game while loading
+    var res = Feed.getSummary(id);
     if (!res.ok) {
       if (!feedDownSince) feedDownSince = Date.now();
-      $('feedStatus').textContent = 'Waiting for score update. Last score is still on screen.';
+      $('feedStatus').textContent = 'Waiting for score update.' + (current ? ' Last score is still on screen.' : '');
       return;
     }
     if (feedDownSince) {
       var downFor = Date.now() - feedDownSince;
       feedDownSince = null;
-      $('feedStatus').textContent = 'Live. Score feed connected.';
-      if (downFor >= FEED_DOWN_ANNOUNCE_MS && listening) {
+      $('feedStatus').textContent = AGE_NOTE || 'Live. Score feed connected.';
+      if (downFor >= FEED_DOWN_ANNOUNCE_MS && listening && prevSummary && res.summary.status === 'in_progress') {
         var recEv = Engine.diffEvent(null, res.summary);
         recEv.text = 'Score feed reconnected. ' + Engine.scoreLine(res.summary) + '.';
         queue.sayScore(itemForEvent(recEv));
         filler.notifyActivity();
         prevSummary = res.summary;
-        updateScoreDisplay(res.summary);
+        showGame(res.summary);
         return;
       }
     }
     var next = res.summary;
-    updateScoreDisplay(next);
+    showGame(next);
+    if (REAL) $('feedStatus').textContent = AGE_NOTE;
     if (listening) {
       var ev = Engine.diffEvent(prevSummary, next);
       prevSummary = next; // before anything that could throw, or old wickets repeat
@@ -315,18 +359,19 @@
 
   // ===== Listen controls =====
   function startListening() {
-    if (!current) return;
+    if (!currentId) return;
     listening = true;
     prevSummary = null;
     getCtx(); // unlock audio on the Listen tap
-    var res = Feed.getSummary(current.gameId);
+    var res = Feed.getSummary(currentId);
+    if (!res.ok) queue.sayScore({ text: 'Loading the score.' }); // also unlocks speech on iPhone; the score follows
     if (res.ok) {
       queue.sayScore(itemForEvent(Engine.diffEvent(null, res.summary)));
       prevSummary = res.summary;
       updateScoreDisplay(res.summary);
     }
     filler.start();
-    $('feedStatus').textContent = 'Live. Score changes will be read aloud.';
+    if (res.ok || !REAL) $('feedStatus').textContent = AGE_NOTE || 'Live. Score changes will be read aloud.';
     if ($('tentMode').checked) requestWakeLock();
   }
 
@@ -355,6 +400,7 @@
   $('backBtn').addEventListener('click', function () {
     stopListening();
     current = null;
+    currentId = null;
     $('listenView').classList.add('hidden');
     $('listView').classList.remove('hidden');
     renderList();
@@ -381,12 +427,17 @@
   });
 
   // ===== Boot =====
+  if (REAL) {
+    document.title = 'NCIC Listen Mode: PlayHQ scores read aloud';
+    $('intro').textContent = 'Blind cricket scores from PlayHQ, read aloud. Pick a game and tap Listen. Scores may be a few minutes old.';
+    $('listH').textContent = 'Games and results';
+  }
   loadScotty();
   renderList();
   startPolling();
-  var params = new URLSearchParams(location.search);
   var deepLink = params.get('game');
   if (deepLink) openGame(deepLink);
+  else if (REAL) poll();
 })();
 </script>
 </body>

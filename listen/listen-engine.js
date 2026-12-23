@@ -51,7 +51,13 @@
   function diffEvent(prev, next) {
     if (!next) return null;
 
+    // A game that has just started gets the full welcome, not a bare score.
+    if (prev && prev.status === 'not_started' && next.status === 'in_progress') prev = null;
+
     if (!prev) {
+      if (next.status === 'not_started') {
+        return { type: 'notStarted', summary: next, text: next.homeTeam + ' versus ' + next.awayTeam + '. No score yet.' };
+      }
       if (next.status === 'completed') return { type: 'result', summary: next, text: 'Result: ' + next.resultText + '.' };
       if (next.status === 'innings_break') return { type: 'break', summary: next, text: 'Innings break. ' + next.inningsSummary };
       return {
@@ -64,8 +70,8 @@
     if (next.status === 'completed' && prev.status !== 'completed') {
       return {
         type: 'result', summary: next,
-        text: 'Result: ' + next.resultText + '. ' + next.battingTeam + ' finished on ' +
-          next.runs + ' for ' + next.wickets + '.'
+        text: 'Result: ' + next.resultText + '.' + (next.resultHasScores ? '' : ' ' + next.battingTeam +
+          ' finished on ' + next.runs + ' for ' + next.wickets + '.')
       };
     }
 
@@ -76,8 +82,8 @@
     if (next.inningsNumber !== prev.inningsNumber) {
       return {
         type: 'secondInnings', summary: next,
-        text: 'Second innings under way. ' + next.battingTeam + ' need ' + next.target +
-          ' to win. ' + scoreLine(next) + '.'
+        text: 'Second innings under way. ' + (next.target ? next.battingTeam + ' need ' + next.target +
+          ' to win. ' : '') + scoreLine(next) + '.'
       };
     }
 
@@ -90,10 +96,11 @@
     var boundary = ballsDelta === 1 && runsDelta === 6 ? 6 : (ballsDelta === 1 && runsDelta === 4 ? 4 : 0);
 
     if (next.wickets > prev.wickets) {
-      var out = next.lastOut ? next.lastOut.name + ' out for ' + next.lastOut.runs + '. ' : '';
+      var fell = next.wickets - prev.wickets; // more than one when updates are minutes apart
+      var out = fell > 1 ? fell + ' wickets since the last update. ' : next.lastOut ? next.lastOut.name + ' out for ' + next.lastOut.runs + '. ' : '';
       var w = 'Wicket. ' + out + scoreLine(next) + '.';
       if (endOfOver) w += ' End of over ' + (next.balls / 6) + '.' + chaseLine(next);
-      return { type: 'wicket', summary: next, endOfOver: endOfOver, text: w };
+      return { type: 'wicket', summary: next, fell: fell, endOfOver: endOfOver, text: w };
     }
 
     var mark = milestoneCrossed(prev, next);

@@ -1,7 +1,7 @@
 # NCIC Listen Mode — demo build
 
-Spoken live scores for blind cricket, built and tested against a mock
-PlayHQ feed so it works the day an API key arrives. Follows the plan at
+Spoken scores for blind cricket. Runs on practice games until the PlayHQ
+proxy is deployed. Follows the plan at
 `~/workspace/your_files/playhq-listen-mode-build-plan.md`.
 
 ## Run the demo
@@ -14,9 +14,9 @@ default. Untick it to hear the filler rotation (trivia, jokes, score
 recaps, fake ads) in quiet gaps. **Team tent mode** enlarges the
 text and keeps the screen awake.
 
-Demo timing is sped up: polls every 4 seconds, filler after about
-25 seconds of quiet. Production values are in comments at the top of
-the script in `index.html` (poll 18s, filler after about 3 minutes).
+Practice games are sped up: polls every 4 seconds, filler after about
+25 seconds of quiet. Settings are at the top of
+the script in `index.html`. PlayHQ games poll once a minute.
 
 Deep link: `index.html?game=act-nsw` opens straight into that game's
 listen view — this is what the ground/tent QR codes will point to.
@@ -34,10 +34,12 @@ listen view — this is what the ground/tent QR codes will point to.
   announcements from clips where the clip set allows and falls back to
   device speech (en-AU) for the rest.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
+- `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
 - `filler.js` — trivia/jokes/fake ads + rotation and gap controller.
   **Draft content: Jason to approve before Ballarat.**
-- `proxy/` — serverless key-proxy scaffold and slug test script.
-- `tests/run-tests.js` — headless test suite (`node tests/run-tests.js`).
+- `proxy/` — key proxy (not deployed yet) and a script to test one game ID.
+- `tests/run-tests.js`, `tests/real-feed-tests.js` — headless tests, run
+  with `node`. No network or key needed.
 
 ## How the mock feed maps to the real API
 
@@ -47,38 +49,38 @@ Both feeds expose the same interface; the page only ever calls:
 - `Feed.getSummary(gameId)` — `{ ok, summary }` for one game.
 - `Feed.tick()` — mock only; a no-op in production.
 
-Real PlayHQ call: `GET https://api.playhq.com/v2/games/:id/summary`
-with headers `x-api-key` and `x-phq-tenant: ca`, made through the proxy
-so the key stays server-side. The real feed module fetches
-`{PROXY_URL}/games/:id/summary` and normalises the response into the
-summary shape documented at the top of `mock-feed.js` (batting team,
-runs, wickets, balls, striker, target, status, result). The listen
-engine consumes only that shape, so nothing else changes.
+The real feed is `real-feed.js`. It reads PlayHQ through `proxy/worker.js`,
+which holds the key, and turns the reply into the same summary shape.
+Its `tick(id)` fetches and returns a promise.
 
 Blind cricket totals: PlayHQ records B1 batters' doubled runs in the
 team total. The page announces totals exactly as recorded and never
 recalculates.
 
-## Go live when a key arrives
+## PlayHQ feed: what we know (checked 23 Dec 2026)
 
-1. **Settle the slug question:** `PLAYHQ_API_KEY=xxxx node proxy/test-slug.js <game-centre-slug>`.
-   Slugs OK → use slugs in the fixture list. 404 → use numeric game
-   IDs. 401/403 with a club key → the Cricket Australia tournament key
-   is required.
-2. **Deploy the proxy** with the key as a secret (see `proxy/README.md`).
-3. **Write the real feed module** (`real-feed.js`) implementing the
-   three functions above against the proxy, normalising PlayHQ's
-   response into the documented summary shape. Fixture list: hard-code
-   each day's game IDs/slugs each morning from the draw (takes minutes),
-   or list via API if the key supports it.
-4. **Swap one line** in `index.html`: `var Feed = window.MockFeed;` →
-   `var Feed = window.RealFeed;` and load `real-feed.js` instead of
-   `mock-feed.js`.
-5. **Set production timings:** `POLL_MS = 18000`,
-   `FILLER_IDLE_MS = 180000`, `FEED_DOWN_ANNOUNCE_MS = 60000`.
-6. **Trial at Thursday training** with B1 players listening; fix what
-   they flag. Then print QR codes per ground and team tent pointing at
-   `?game=<id>` links.
+- The key works. It covers "Cricket Australia State Competitions", which
+  includes the NCIC draw, results and full scorecards.
+- **It is not a ball-by-ball feed.** PlayHQ says so, and its
+  replies are marked to be reused for up to 5 minutes. The page says
+  "It may be a few minutes old".
+- **Not yet known:** whether a score changes at all during play. The first
+  chance to test is a match on 4 January 2027.
+- PlayHQ does not say who is on strike, so batter milestones and "not out"
+  scores are only heard in the practice games.
+- In a rain-reduced chase no target is announced, because PlayHQ does not
+  send the adjusted one.
+- Game links need the full game ID. The short code in a PlayHQ web address
+  is refused (HTTP 400).
+
+## Go live
+
+1. Deploy the proxy with the key as a secret (see `proxy/README.md`).
+2. Put its address in `PLAYHQ_PROXY_URL` in `index.html`. Empty means
+   practice games. `?demo` or `?game=act-nsw` always opens practice games.
+3. Watch a real match and confirm the score moves before promising anyone
+   in-play scores.
+4. Print QR codes per game pointing at `?game=<full game id>`.
 
 ## Voice: Scotty
 

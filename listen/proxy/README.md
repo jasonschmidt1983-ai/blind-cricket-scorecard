@@ -1,59 +1,34 @@
-# PlayHQ key proxy — scaffold
+# PlayHQ key proxy
 
-Purpose: hold the PlayHQ API key server-side so it never appears in the
-public listen page, and forward read-only score requests to PlayHQ.
+Holds the PlayHQ API key so it never appears in the public listen page.
 
-**Status: scaffold only. Nothing is deployed.** Deploy this only when a
-key has actually been issued (tournament-wide key via Kurt / Cricket
-Australia, or the Blind Cricket ACT club key via Sachin).
+**Status: written and tested, not deployed.** Deploying needs Jason's yes.
 
 ## What it does
 
-- `GET /games/:id/summary` → `GET https://api.playhq.com/v2/games/:id/summary`
-- Adds headers `x-api-key` (from the `PLAYHQ_API_KEY` secret) and
-  `x-phq-tenant: ca` (override with `PLAYHQ_TENANT` if PlayHQ advises).
-- GET only. Everything else returns 405. Unknown paths return 404.
-- Sends CORS headers so the listen page can call it from any origin.
-- Caches responses for 10 seconds, which keeps PlayHQ load low when a
-  whole tent is listening.
+- `GET /games`: draw and results for the allowed grades.
+- `GET /games/:id/summary`: one game's score, only if it is in an allowed grade.
+- Anything else is refused without calling PlayHQ.
+- Sends only what the page reads out. The only player names are batters who
+  are out. Players PlayHQ hides are sent without a name.
+- Asks PlayHQ at most about once a minute per game, however many listen.
+- Only the scorecard's own website can use it from a browser.
 
-## Deploy (Cloudflare Workers, free tier is fine)
+## Deploy (Cloudflare Workers)
 
-1. Create a Worker and paste in `worker.js` (or use Wrangler:
-   `npx wrangler deploy worker.js`).
-2. Add the secret: Worker settings → Variables and Secrets →
-   `PLAYHQ_API_KEY` = the issued key. Mark it as a secret/encrypted.
-   Never commit the key to a repo or put it in page code.
-3. Note the worker URL, e.g. `https://playhq-proxy.<account>.workers.dev`.
-4. Test: `curl https://<worker>/games/<id>/summary` should return the
-   PlayHQ summary JSON.
-5. Point the listen page at it: in the real feed module set
-   `PROXY_URL` to the worker URL (see the demo folder README).
+1. Create a Worker and paste in `worker.js`.
+2. Settings, Variables and Secrets: add `PLAYHQ_API_KEY` as a **secret**.
+   Never put the key in a repo, a page, a chat or an issue.
+3. Open `https://<worker>/games`. It should list the NCIC draw.
+4. Put the worker address in `PLAYHQ_PROXY_URL` in `../index.html`.
 
-Any equivalent serverless host works (Netlify/Vercel functions, Deno
-Deploy): the handler is a standard `fetch(request, env)` function.
+## Settings
 
-## First, settle the slug question
+| Name | Needed | Purpose |
+|---|---|---|
+| `PLAYHQ_API_KEY` | Yes, secret | The key PlayHQ issued |
+| `GRADE_IDS` | No | Comma separated grade IDs. The default is the two NCIC 2026/27 blind and low vision grades. IDs change every season. |
+| `ALLOW_ORIGIN` | No | The website allowed to use the proxy |
 
-Before wiring fixtures, run:
-
-```
-PLAYHQ_API_KEY=xxxx node test-slug.js <game-centre-slug>
-```
-
-- `OK (200)` → slugs work as `:id`; the fixture list can use slugs
-  copied from game-centre links.
-- `NOT FOUND (404)` → numeric game IDs are needed; pull them from the
-  game-centre page and list those instead.
-- `AUTH REJECTED (401/403)` → the key does not cover that game. A club
-  key failing on NCIC games means the Cricket Australia tournament key
-  is required.
-
-## Security notes
-
-- The key is read-only: it cannot change scores. Even so, keep it in
-  the proxy secret, not in the page.
-- If the key ever leaks, ask PlayHQ to reissue and update the secret;
-  the page needs no change.
-- The proxy exposes score data that PlayHQ already publishes on its
-  public game centre. It grants no access to anything else.
+If the key leaks, ask PlayHQ to reissue it and update the secret. The page
+needs no change.
