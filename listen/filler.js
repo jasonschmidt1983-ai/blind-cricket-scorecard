@@ -22,7 +22,7 @@
 
   // Trivia: question, then answer after a pause.
   var TRIVIA = [
-    { q: 'How many ways can a batter be out in cricket?', a: 'Ten. Bowled, caught, leg before wicket, run out, stumped, hit wicket, hit the ball twice, obstructing the field, timed out, and handled the ball under the old laws, now counted as obstructing.' },
+    { q: 'How many ways can a batter be out in cricket?', a: 'Nine. Bowled, caught, leg before wicket, run out, stumped, hit wicket, hit the ball twice, obstructing the field, and timed out. It was ten until twenty seventeen, when handled the ball became part of obstructing the field.' },
     { q: 'How long is a cricket pitch?', a: 'Twenty-two yards, about twenty metres, stump to stump.' },
     { q: 'Who scored the highest individual score in Test cricket?', a: 'Brian Lara, four hundred not out for the West Indies against England in two thousand and four.' },
     { q: 'What was Don Bradman\'s Test batting average?', a: 'Ninety-nine point nine four. The most famous number in cricket.' },
@@ -38,11 +38,10 @@
     { q: 'Who captained Australia to its first World Cup win in nineteen eighty-seven?', a: 'Allan Border. Australia beat England by seven runs in the final at Kolkata.' },
     { q: 'Who is Australia\'s highest Test run scorer?', a: 'Ricky Ponting, with thirteen thousand three hundred and seventy-eight runs.' },
     { q: 'Which Australian took the most Test wickets?', a: 'Shane Warne, with seven hundred and eight.' },
-    { q: 'What happened at the MCG on Boxing Day in nineteen seventy-four?', a: 'Australia beat England by eight wickets in the centenary season, with Dennis Lillee and Jeff Thomson terrifying the English batters.' },
+    { q: 'How close was the Boxing Day Test between Australia and England at the MCG in nineteen seventy-four?', a: 'Very close. It was a draw. Australia finished just eight runs short, with two wickets in hand.' },
     { q: 'Who scored the fastest one-day international century by an Australian?', a: 'Glenn Maxwell, one hundred off forty balls against the Netherlands at the two thousand and twenty-three World Cup.' },
-    { q: 'Which Australian woman has taken the most international wickets?', a: 'Ellyse Perry, the first Australian, male or female, to reach one hundred international wickets and one thousand runs in T20 internationals.' },
-    { q: 'What is the highest score by an Australian in a Test innings?', a: 'Three hundred and thirty-four not out, by Mark Taylor against Pakistan in nineteen ninety-eight. He declared to equal Don Bradman\'s record, not break it.' },
-    { q: 'When did Australia win its first Ashes series at home?', a: 'In eighteen eighty-two eighty-three, the very next series after the famous obituary, Australia won the Ashes back.' },
+    { q: 'Who was the first Australian woman to take three hundred international wickets?', a: 'Ellyse Perry. Megan Schutt became the second, in twenty twenty-five.' },
+    { q: 'What is the highest score by an Australian in a Test innings?', a: 'Three hundred and eighty, by Matthew Hayden against Zimbabwe in Perth in two thousand and three.' },
     { q: 'Which Australian bowler took a hat-trick on his birthday?', a: 'Peter Siddle, at the Gabba in two thousand and ten, on his twenty-sixth birthday, against England.' }
     // Blind cricket trivia removed 7 Dec 2026 at Jason's direction; general cricket only.
   ];
