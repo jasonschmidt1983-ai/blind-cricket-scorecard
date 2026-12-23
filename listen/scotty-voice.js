@@ -90,7 +90,7 @@
         return plan(scoreClips(s), []);
       case 'wicket':
         return plan(['wicket'].concat(ev.endOfOver ? ['overdone'] : [], scoreClips(s)),
-          [s.lastOut ? s.lastOut.name + ' out for ' + s.lastOut.runs + '.' : '',
+          [ev.fell > 1 ? ev.fell + ' wickets since the last update.' : s.lastOut ? s.lastOut.name + ' out for ' + s.lastOut.runs + '.' : '',
             ev.endOfOver ? strikerLine(s) : '', ev.endOfOver ? chasePhrase(s) : '']);
       case 'milestone':
         return plan([ev.milestone === 100 ? 'hundredup' : 'fiftyup'].concat(scoreClips(s)),
@@ -99,9 +99,9 @@
         return plan((ev.boundary === 6 ? ['c6'] : ev.boundary === 4 ? ['c4'] : [])
           .concat(['overdone'], scoreClips(s)), [strikerLine(s), chasePhrase(s)]);
       case 'break':
-        return plan(['inningsover'].concat(scoreClips(s)), [s.bowlingTeam + ' need ' + s.target + ' to win.']);
+        return plan(['inningsover'].concat(scoreClips(s)), [s.target ? s.bowlingTeam + ' need ' + s.target + ' to win.' : '']);
       case 'secondInnings':
-        return [{ tts: 'Second innings under way. ' + s.battingTeam + ' need ' + s.target + ' to win.' }];
+        return [{ tts: 'Second innings under way. ' + s.battingTeam + (s.target ? ' need ' + s.target + ' to win.' : ' batting.') }];
       default:
         return [{ tts: ev.text }];
     }

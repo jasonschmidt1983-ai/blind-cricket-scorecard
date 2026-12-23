@@ -1,80 +1,101 @@
 /*
  * worker.js — PlayHQ read-only key proxy (Cloudflare Worker style).
  *
- * SCAFFOLD ONLY. Nothing here is deployed. When a PlayHQ API key arrives,
- * deploy this (or the same handler on any serverless platform) with the
- * key stored as a secret named PLAYHQ_API_KEY, then point the listen
- * page's real feed module at the worker URL.
+ * Not deployed yet. Deploy with the key stored as a secret named
+ * PLAYHQ_API_KEY, then set PLAYHQ_PROXY_URL in listen/index.html.
  *
- * Route:  GET /games/:id/summary
- * Forwards to: GET https://api.playhq.com/v2/games/:id/summary
- * with headers x-api-key (from env) and x-phq-tenant: ca.
+ *   GET /games              -> draw and results for the allowed grades
+ *   GET /games/:id/summary  -> one game's score, allowed grades only
  *
- * The key never reaches the browser. Only GET summary requests are
- * proxied; everything else is refused.
+ * The key never reaches the browser. Replies carry only what the listen
+ * page reads out: the only player names sent are batters who are out, and
+ * players PlayHQ hides are sent without a name.
  */
 
-const UPSTREAM = 'https://api.playhq.com/v2';
-const CACHE_SECONDS = 10;
+const API = 'https://api.playhq.com';
+const SITE = 'https://jasonschmidt1983-ai.github.io';
+// NCIC Summer 2026/27: Blind & Low Vision (Mixed), Blind and Low Vision (Women).
+// New IDs each season. Override with GRADE_IDS (comma separated).
+const GRADES = '88e25a20-db12-4b9c-940b-d21ee4e5641d,8f7e6e4d-c953-45b8-9dab-772d40b6e9bb';
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const STATS = ['TOTAL_SCORE', 'TOTAL_OUTS', 'TOTAL_OVERS', 'OVER_LIMIT'];
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders() });
-    }
-    if (request.method !== 'GET') {
-      return json({ error: 'method not allowed' }, 405);
-    }
-
-    const match = url.pathname.match(/^\/games\/([^/]+)\/summary$/);
-    if (!match) {
-      return json({ error: 'not found', hint: 'GET /games/:id/summary' }, 404);
-    }
-    if (!env.PLAYHQ_API_KEY) {
-      return json({ error: 'proxy not configured: PLAYHQ_API_KEY secret missing' }, 500);
-    }
-
-    const gameId = decodeURIComponent(match[1]);
-    const upstreamUrl = `${UPSTREAM}/games/${encodeURIComponent(gameId)}/summary`;
-
-    let upstream;
-    try {
-      upstream = await fetch(upstreamUrl, {
-        headers: {
-          'x-api-key': env.PLAYHQ_API_KEY,
-          'x-phq-tenant': env.PLAYHQ_TENANT || 'ca',
-          'accept': 'application/json'
-        }
-      });
-    } catch (err) {
-      return json({ error: 'upstream fetch failed' }, 502);
-    }
-
-    const body = await upstream.text();
-    return new Response(body, {
-      status: upstream.status,
-      headers: {
-        ...corsHeaders(),
-        'content-type': upstream.headers.get('content-type') || 'application/json',
-        'cache-control': `public, max-age=${CACHE_SECONDS}`
-      }
+    const cors = { 'access-control-allow-origin': env.ALLOW_ORIGIN || SITE, vary: 'origin' };
+    const reply = (obj, status = 200, seconds = 0) => new Response(JSON.stringify(obj), {
+      status,
+      headers: { ...cors, 'content-type': 'application/json', 'cache-control': seconds ? `public, max-age=${seconds}` : 'no-store' }
     });
+
+    if (request.method !== 'GET') return reply({ error: 'method not allowed' }, 405);
+    if (!env.PLAYHQ_API_KEY) return reply({ error: 'proxy not configured' }, 500);
+
+    const grades = (env.GRADE_IDS || GRADES).split(',').map((s) => s.trim());
+    const path = new URL(request.url).pathname;
+    const game = path.match(new RegExp(`^/games/(${UUID})/summary$`));
+    try {
+      if (path === '/games') {
+        const lists = await Promise.all(grades.map((id) => gradeGames(id, env)));
+        return reply({ games: lists.flat() }, 200, 60);
+      }
+      if (game) {
+        const { data } = await playhq(`/v2/games/${game[1]}/summary`, env);
+        if (!grades.includes(data.gradeId)) return reply({ error: 'not found' }, 404);
+        return reply({ game: trimSummary(data) }, 200, 30);
+      }
+    } catch (err) {
+      return reply({ error: 'PlayHQ unavailable' }, 502);
+    }
+    return reply({ error: 'not found' }, 404);
   }
 };
 
-function corsHeaders() {
-  return {
-    'access-control-allow-origin': '*',
-    'access-control-allow-methods': 'GET, OPTIONS',
-    'access-control-allow-headers': 'content-type'
-  };
+async function playhq(path, env) {
+  const res = await fetch(API + path, {
+    headers: { 'x-api-key': env.PLAYHQ_API_KEY, 'x-phq-tenant': 'ca', accept: 'application/json' },
+    cf: { cacheTtl: 60, cacheEverything: true } // one PlayHQ call a minute per game, however many listen
+  });
+  if (!res.ok) throw new Error('PlayHQ ' + res.status);
+  return res.json();
 }
 
-function json(obj, status) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { ...corsHeaders(), 'content-type': 'application/json' }
-  });
+async function gradeGames(gradeId, env) {
+  const games = [];
+  let cursor = '';
+  for (let page = 0; page < 5; page++) {
+    const body = await playhq(`/v1/grades/${gradeId}/games${cursor}`, env);
+    games.push(...body.data);
+    const meta = body.metadata || {};
+    if (!meta.hasMore) break;
+    cursor = '?cursor=' + encodeURIComponent(meta.nextCursor);
+  }
+  return games.map((g) => ({
+    id: g.id, status: g.status,
+    round: g.round && g.round.name,
+    schedule: g.schedule && { date: g.schedule.date, time: g.schedule.time },
+    ground: g.venue && g.venue.name,
+    teams: (g.competitors || []).map(({ name, isHomeTeam, outcome, scoreTotal }) => ({ name, isHomeTeam, outcome, scoreTotal }))
+  }));
+}
+
+function trimSummary(d) {
+  const out = new Set();
+  const periods = (d.periods || []).map((p) => ({
+    sequenceNo: p.sequenceNo,
+    teams: (p.teams || []).filter((t) => t.discipline === 'BATTING').map((t) => {
+      const fallOfWickets = (t.fallOfWickets || []).map(({ sequenceNo, appearanceId, batterScore }) => {
+        out.add(appearanceId);
+        return { sequenceNo, appearanceId, batterScore };
+      });
+      return { id: t.id, statistics: (t.statistics || []).filter((s) => STATS.includes(s.type)), fallOfWickets };
+    })
+  }));
+  return {
+    id: d.id, status: d.status, periods,
+    ground: d.playingSurfaces && d.playingSurfaces[0] && d.playingSurfaces[0].venue && d.playingSurfaces[0].venue.name,
+    teams: (d.teams || []).map(({ id, name, isHomeTeam, outcome }) => ({ id, name, isHomeTeam, outcome })),
+    players: (d.appearances || []).filter((a) => out.has(a.id) && a.visible === true)
+      .map((a) => ({ id: a.id, name: [a.firstName, a.lastName].filter(Boolean).join(' ') }))
+  };
 }
