@@ -12,12 +12,11 @@
  * (numClips below mirrors the scorecard's algorithm).
  *
  * How announcements are voiced (segments):
- *   - Event calls, score totals ("148 for 8") and milestones use Scotty
- *     clips.
- *   - Team names, batter names, overs phrasing ("6.3 overs"), chase
- *     maths ("need 55 from 48 balls, required rate 6.88"), results and
- *     all filler content fall back to device speechSynthesis (en-AU),
- *     because the clip set has no words for them.
+ *   - One voice per line. Scotty says every call and score total in one
+ *     go; device speech never cuts into the middle of it.
+ *   - Welcome, batter names, chase maths, results and all filler are
+ *     separate device speechSynthesis (en-AU) lines, because the clip set
+ *     has no words for them. The team name is spoken once, at the start.
  *   - If voice.js is missing or clips fail to load, everything falls
  *     back to device speech and the page says so.
  *
@@ -46,15 +45,6 @@
     return a;
   }
 
-  function oversText(balls) {
-    var o = Math.floor(balls / 6), b = balls % 6;
-    return b === 0 ? String(o) : o + '.' + b;
-  }
-
-  function oversPhrase(balls) {
-    return oversText(balls) + (balls === 6 ? ' over' : ' overs');
-  }
-
   function chasePhrase(s) {
     if (!s.target) return '';
     var need = s.target - s.runs;
@@ -64,24 +54,23 @@
     return s.battingTeam + ' need ' + need + ' from ' + ballsLeft + ' balls, required rate ' + rrr + '.';
   }
 
-  // "ACT" (TTS) + "148 for 8" (Scotty) + "20 overs" (TTS).
-  // Team names and the overs phrase have no clips yet; see CLIPS_TO_RECORD.
-  function scoreSegments(s) {
-    return [
-      { tts: s.battingTeam },
-      { clips: numClips(s.runs).concat(['for'], numClips(s.wickets)) },
-      { tts: oversPhrase(s.balls) + '.' }
-    ];
+  // One voice per line: the whole score call is Scotty, "148 for 8", plus
+  // "20 overs" at the end of an over. Part overs have no "point" clip and
+  // "1 over" has no singular clip, so both are left out, not handed to TTS.
+  function scoreClips(s) {
+    var clips = numClips(s.runs).concat(['for'], numClips(s.wickets));
+    if (s.balls > 6 && s.balls % 6 === 0) clips = clips.concat(numClips(s.balls / 6), ['overs']);
+    return clips;
   }
 
-  function endOfOverTail(s) {
-    var segs = [];
-    if (s.striker && s.striker.name) {
-      segs.push({ tts: s.striker.name + ' ' + s.striker.runs + ' not out.' });
-    }
-    var chase = chasePhrase(s);
-    if (chase) segs.push({ tts: chase });
-    return segs;
+  // Scotty first, then at most one device-voice line for words he lacks.
+  function plan(clips, words) {
+    var tts = words.filter(Boolean).join(' ');
+    return [{ clips: clips }].concat(tts ? [{ tts: tts }] : []);
+  }
+
+  function strikerLine(s) {
+    return s.striker && s.striker.name ? s.striker.name + ' ' + s.striker.runs + ' not out.' : '';
   }
 
   // Build the segment plan for a diff event from listen-engine.js.
@@ -90,51 +79,29 @@
     var s = ev.summary;
     switch (ev.type) {
       case 'welcome':
-        return [{ tts: 'Now listening to ' + s.homeTeam + ' versus ' + s.awayTeam + '.' }]
-          .concat(scoreSegments(s), chasePhrase(s) ? [{ tts: chasePhrase(s) }] : []);
+        return [{ tts: ['Now listening to ' + s.homeTeam + ' versus ' + s.awayTeam + '.',
+          s.battingTeam + ' batting.', chasePhrase(s)].filter(Boolean).join(' ') },
+          { clips: scoreClips(s) }];
       case 'four':
-        return [{ clips: ['c4'] }].concat(scoreSegments(s));
+        return plan(['c4'].concat(scoreClips(s)), []);
       case 'six':
-        return [{ clips: ['c6'] }].concat(scoreSegments(s));
+        return plan(['c6'].concat(scoreClips(s)), []);
       case 'score':
-        return scoreSegments(s);
-      case 'wicket': {
-        var segs = [{ clips: ['wicket'] }];
-        if (s.lastOut) segs.push({ tts: s.lastOut.name + ' out for ' + s.lastOut.runs + '.' });
-        segs = segs.concat(scoreSegments(s));
-        if (ev.endOfOver) {
-          segs.push({ clips: ['overdone'] });
-          segs = segs.concat(endOfOverTail(s));
-        }
-        return segs;
-      }
-      case 'milestone': {
-        var m = [{ clips: [ev.milestone === 100 ? 'hundredup' : 'fiftyup'] },
-          { tts: s.striker.name + ', ' + s.striker.runs + ' not out.' }]
-          .concat(scoreSegments(s));
-        if (ev.endOfOver && chasePhrase(s)) m.push({ tts: chasePhrase(s) });
-        return m;
-      }
-      case 'endOfOver': {
-        var e = [];
-        if (ev.boundary === 6) e.push({ clips: ['c6'] });
-        else if (ev.boundary === 4) e.push({ clips: ['c4'] });
-        e.push({ clips: ['overdone'] });
-        return e.concat(scoreSegments(s), endOfOverTail(s));
-      }
+        return plan(scoreClips(s), []);
+      case 'wicket':
+        return plan(['wicket'].concat(ev.endOfOver ? ['overdone'] : [], scoreClips(s)),
+          [s.lastOut ? s.lastOut.name + ' out for ' + s.lastOut.runs + '.' : '',
+            ev.endOfOver ? strikerLine(s) : '', ev.endOfOver ? chasePhrase(s) : '']);
+      case 'milestone':
+        return plan([ev.milestone === 100 ? 'hundredup' : 'fiftyup'].concat(scoreClips(s)),
+          [strikerLine(s), ev.endOfOver ? chasePhrase(s) : '']);
+      case 'endOfOver':
+        return plan((ev.boundary === 6 ? ['c6'] : ev.boundary === 4 ? ['c4'] : [])
+          .concat(['overdone'], scoreClips(s)), [strikerLine(s), chasePhrase(s)]);
       case 'break':
-        return [{ clips: ['inningsover'] },
-          { tts: s.battingTeam + ' finished on' },
-          { clips: numClips(s.runs).concat(['for'], numClips(s.wickets)) },
-          { tts: 'from ' + s.oversPerInnings + ' overs. ' + s.bowlingTeam + ' need' },
-          { clips: numClips(s.target) },
-          { tts: 'to win.' }];
+        return plan(['inningsover'].concat(scoreClips(s)), [s.bowlingTeam + ' need ' + s.target + ' to win.']);
       case 'secondInnings':
-        return [{ tts: 'Second innings under way. ' + s.battingTeam + ' need' },
-          { clips: numClips(s.target) },
-          { tts: 'to win.' }].concat(scoreSegments(s));
-      case 'result':
-        return [{ tts: ev.text }];
+        return [{ tts: 'Second innings under way. ' + s.battingTeam + ' need ' + s.target + ' to win.' }];
       default:
         return [{ tts: ev.text }];
     }
@@ -270,7 +237,7 @@
   return {
     numClips: numClips,
     segmentsForEvent: segmentsForEvent,
-    scoreSegments: scoreSegments,
+    scoreClips: scoreClips,
     ScottyPlayer: ScottyPlayer,
     TtsPlayer: TtsPlayer,
     CALL_CLIPS: CALL_CLIPS,

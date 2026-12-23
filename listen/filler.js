@@ -135,7 +135,11 @@
     this.stopFiller = opts.stopFiller;
     this.isBusy = opts.isBusy;
     this.enabled = opts.enabled || function () { return true; };
-    this.timers = opts.timers || { setTimeout: setTimeout, clearTimeout: clearTimeout };
+    // Wrapped: browsers throw "Illegal invocation" if these run as methods.
+    this.timers = opts.timers || {
+      setTimeout: function (fn, ms) { return setTimeout(fn, ms); },
+      clearTimeout: function (id) { clearTimeout(id); }
+    };
     this.active = false;
     this._idleTimer = null;
     this._gapTimer = null;

@@ -9,9 +9,9 @@ PlayHQ feed so it works the day an API key arrives. Follows the plan at
 Open `index.html` in any browser (double-click works; no server needed).
 Pick a game, tap **Listen**, and the simulated match is read aloud:
 short score lines for runs, fuller calls for wickets, milestones, end
-of over, innings break and result. During quiet gaps you will hear the
-filler rotation (trivia, jokes, score recaps, fake ads). Tick
-**Just the scores** to turn filler off. **Team tent mode** enlarges the
+of over, innings break and result. **Just the scores** is ticked by
+default. Untick it to hear the filler rotation (trivia, jokes, score
+recaps, fake ads) in quiet gaps. **Team tent mode** enlarges the
 text and keeps the screen awake.
 
 Demo timing is sped up: polls every 4 seconds, filler after about
@@ -82,37 +82,37 @@ recalculates.
 
 ## Voice: Scotty
 
-The listen mode speaks in **Scotty's voice** (the recorded voice from
-the scorecard) wherever his clips cover the words, and falls back to
-the device voice (Australian English) for the rest. A voice selector
-on the page switches between Scotty and device-only. The speaking
-speed slider drives both.
+One voice per line. **Scotty** (the recorded voice from the scorecard)
+says every call and score total in one go. The device voice (Australian
+English) never cuts into the middle of a score. It reads separate lines
+for the words Scotty has no clips for. A voice selector on the page
+switches between Scotty and device-only. The speaking speed slider
+drives both.
 
-**What Scotty covers today** (46 clips in `voice.js`):
+**What Scotty says** (46 clips in `voice.js`):
 
 - Event calls: four (`c4`), six (`c6`), wicket, end of over
   (`overdone`), fifty up, hundred up, innings over.
-- Every score total: numbers 0–999 assemble from clips, so
-  "148 for 8" is pure Scotty.
-- Target numbers in break/chase lines ("need **149** to win").
+- Every score total, 0 to 999: "148 for 8".
+- Completed overs, from 2 up: "20 overs".
 
-**What falls back to the device voice:**
+**What the device voice says, as its own line:**
 
-- Team names ("ACT", "NSW"…) at the start of score lines.
-- Batter names and "out for N" / "not out" lines.
-- Overs phrasing ("6.3 overs") — no "point" clip.
+- Welcome (with the batting team), second innings and result lines.
+- Batter names: "Roles out for 20", "Roles 35 not out".
 - Chase maths ("need 55 from 48 balls, required rate 6.88").
-- Result lines ("ACT won by 12 runs") and welcome/reconnect lines.
-- All filler content (trivia, jokes, fake ads, recaps) — long text
-  stays device voice; Scotty stings can be added once recorded.
+- All filler content (trivia, jokes, fake ads, recaps).
 
-Example wicket announcement as segments:
-`[Scotty: wicket] {device: "Roles out for 20."} {device: "ACT"} [Scotty: "40 for 3"] {device: "6.2 overs."}`
+**Shown on screen but not spoken by Scotty:** the team name on each
+score, part overs ("6.3 overs", no "point" clip) and "1 over".
+
+Example wicket announcement:
+`[Scotty: "wicket, 40 for 3"] {device: "Roles out for 20."}`
 
 If `voice.js` is missing or fewer than 40 clips decode, the page
 falls back to device voice for everything and says so in the voice
 status line. Unused clips (`wide`, `noball`, `dot`, `duck`, `penalty`,
-`bye`, `legbye`, `overs`) are ready if the PlayHQ feed ever supplies
+`bye`, `legbye`) are ready if the PlayHQ feed ever supplies
 last-ball detail.
 
 **Extra clips to record for a pure-Scotty experience** (same voice,
