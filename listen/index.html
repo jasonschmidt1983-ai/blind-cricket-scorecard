@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCIC blind cricket scores: watch or listen</title>
 <style>
-  /* Atkinson Hyperlegible Next: the Braille Institute's low vision typeface, SIL Open Font License (fonts/OFL.txt). */
+  /* Atkinson Hyperlegible Next: the Braille Institute's low vision typeface, SIL Open Font License (fonts/OFL-atkinson.txt). Headings and scores: Archivo, same licence. */
   @font-face{font-family:Hyperlegible;src:url(fonts/atkinson-hyperlegible-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
+  @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
   :root{--bg:#F4F5F7;--s:#fff;--t:#16181D;--m:#4A5160;--b:#D5D9E0;--bs:#5B6474;--top:#002855;--topt:#fff;--go:#FFC72C;--got:#16181D;--focus:#1D4ED8;
-    --h:var(--team);--ht:var(--team-text);--num:var(--team-text);--bar:var(--team-bar);--now:var(--t);--team:#002855;--team-text:#fff;--team-bar:#FFC72C;--fs:19px}
-  [data-look=dark]{--bg:#111214;--s:#1B1D20;--t:#F4F4F2;--m:#C3C6CB;--b:#383B41;--bs:#9A9EA6;--top:#111214;--topt:#F4F4F2;--focus:#fff;--h:#111214;--ht:#F4F4F2;--num:#FFC72C;--bar:#FFC72C;--now:#FFC72C;color-scheme:dark}
-  [data-look=contrast]{--bg:#000;--s:#000;--t:#fff;--m:#fff;--b:#fff;--bs:#fff;--top:#000;--topt:#fff;--go:#FFD400;--got:#000;--focus:#fff;--h:#000;--ht:#fff;--num:#FFD400;--bar:#FFD400;--now:#FFD400;color-scheme:dark}
+    --h:var(--team);--ht:var(--team-text);--num:var(--team-num);--bar:var(--team-bar);--now:var(--t);--track:var(--team-track);--pop:var(--team-pop);--team:#002855;--team-text:#fff;--team-bar:#FFC72C;--team-track:rgba(0,0,0,.5);--team-num:#FFC72C;--team-pop:#002855;--fs:19px;--big:Archivo,system-ui,sans-serif}
+  [data-look=dark]{--bg:#111214;--s:#1B1D20;--t:#F4F4F2;--m:#C3C6CB;--b:#383B41;--bs:#9A9EA6;--top:#111214;--topt:#F4F4F2;--focus:#fff;--h:#111214;--ht:#F4F4F2;--num:#FFC72C;--bar:#FFC72C;--now:#FFC72C;--track:#383B41;--pop:#FFC72C;color-scheme:dark}
+  [data-look=contrast]{--bg:#000;--s:#000;--t:#fff;--m:#fff;--b:#fff;--bs:#fff;--top:#000;--topt:#fff;--go:#FFD400;--got:#000;--focus:#fff;--h:#000;--ht:#fff;--num:#FFD400;--bar:#FFD400;--now:#FFD400;--track:#4A4A4A;--pop:#FFD400;color-scheme:dark}
   [data-size=large]{--fs:24px}
   *{box-sizing:border-box}
   html{font-size:var(--fs);background:var(--bg);scroll-padding-bottom:6rem}
@@ -44,30 +45,45 @@
   .day{margin:32px 0 8px}
   .game{background:var(--s);border:1px solid var(--b);border-radius:8px;padding:16px;margin:0 0 12px}
   .game h4{font-size:1.2rem}
-  .chips{display:flex;height:8px;gap:4px;margin:0 0 12px}
-  .chips i{width:48px;border-radius:2px;border:1px solid var(--bs)}
+  .game .vs{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:relative;margin:-16px -16px 12px;font:800 1.2rem/1.15 var(--big);font-stretch:92%;overflow:hidden;border-radius:7px 7px 0 0}
+  .vs span{display:flex;align-items:center;min-height:92px;padding:12px 40px 12px 16px;overflow-wrap:anywhere}
+  .vs span:last-child{padding:12px 16px 12px 40px;justify-content:flex-end;text-align:right}
+  .vs i{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);display:grid;place-items:center;background:url(img/ball.webp) center/contain;color:#12141A;font-style:normal}
+  [data-look=contrast] .vs span{background:#000!important;color:#fff!important}[data-look=contrast] .vs{border-bottom:2px solid #fff}[data-look=contrast] .vs i{background:#fff;border-radius:50%}
   .game button{margin-top:12px;width:100%}
 
-  #hero{background:var(--h);color:var(--ht);border-top:8px solid var(--team);border-bottom:1px solid var(--b)}
-  [data-look=contrast] #hero{border-top:0}
-  #hero .wrap{padding-top:16px;padding-bottom:24px}
-  #hero h3{font-size:1rem;font-weight:400}
-  .team{font-size:1.4rem;font-weight:400}
-  .score{color:var(--num);font-weight:600;line-height:1;margin:4px 0 8px}
-  .runs{font-size:clamp(5rem,31vw,8rem);letter-spacing:-.02em}
-  .wkts{font-size:clamp(2rem,10vw,2.6rem);white-space:nowrap}
-  .need,.result{font-size:1.45rem;line-height:1.2;font-weight:600;margin:0 0 12px}
-  .result{margin:8px 0 16px;color:var(--num)}
-  .side{margin-top:16px}
-  .side p+h3{margin-top:12px}
-  .line{display:flex;justify-content:space-between;gap:16px;border-top:1px solid;padding:4px 0;font-size:1.15rem}
+  /* The game: team colour, the ball, then a sheet with the card. */
+  .ingame .top{background:var(--h);color:var(--ht);border:0}
+  .ingame{background:var(--s)}
+  #hero{background:var(--h);color:var(--ht);text-align:center;overflow:hidden}
+  .team{font:800 1.8rem/1.1 var(--big);font-stretch:108%;overflow-wrap:anywhere}
+  .ball{display:block;width:min(100% + 24px,420px,68vh);min-width:260px;margin:4px auto 0;overflow:visible}
+  @media (max-width:460px){.ball{width:min(calc(100% + 24px),68vh);margin-left:50%;transform:translateX(-50%)}}
+  .ball circle{fill:none}
+  .ball .track,.ball .fill,.ball .gap{stroke-width:26}
+  .ball .track{stroke:var(--track)}.ball .fill{stroke:var(--bar)}.ball .gap{stroke:var(--h)}
+  .ball .fill{transition:stroke-dasharray .6s ease-out}
+  .waves{stroke:var(--ht);stroke-width:5;stroke-linecap:round}
+  .w0{opacity:.75}.w1{opacity:.5}.w2{opacity:.3}
+  .talking .waves circle{animation:sound 1.5s ease-in-out infinite}
+  .talking .w1{animation-delay:.2s!important}.talking .w2{animation-delay:.4s!important}
+  @keyframes sound{0%,100%{opacity:.2}40%{opacity:1}}
+  .ball .skin{fill:#fff}
+  [data-look=contrast] .ball image{display:none}
+  .ball text{font-family:var(--big);font-weight:800;text-anchor:middle;fill:#12141A}
+  .ball .runs{font-size:158px;font-stretch:88%;letter-spacing:-.04em}
+  .ball .long{font-size:122px;font-stretch:80%}
+  .ball .wkts{font-size:42px}
+  @media (prefers-reduced-motion:reduce){.ball .fill{transition:none}.talking .waves circle{animation:none;opacity:1}}
+  .chase{padding:8px 0 24px}
+  .need,.chase p,.team{text-wrap:balance}
+  .need{font:800 1.8rem/1.1 var(--big);font-stretch:88%;margin:0 0 8px}
+  .side{background:var(--s);color:var(--t);text-align:left;margin:0 -20px;padding:24px 20px 0;border-radius:28px 28px 0 0}
+  .side h3,summary h3,summary h2{font:800 1.25rem/1.2 var(--big)}
+  .side p+h3{margin-top:20px}
+  .line{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid var(--b);padding:6px 0;font-size:1.2rem}
   .line span{overflow-wrap:anywhere}
-  .chase{margin-top:20px}
-  .bar{position:relative;height:24px;border:2px solid var(--bar);border-radius:4px;overflow:hidden}
-  .bar i{position:absolute;top:0;bottom:0}
-  .fill{left:0;background:var(--bar)}
-  .gap{width:6px;margin-left:-3px;background:var(--h)}
-  .ends{display:flex;justify-content:space-between;gap:16px;margin:4px 0 8px}
+  .line b{font:800 2.1rem/1.2 var(--big);font-stretch:80%;color:var(--pop);white-space:nowrap}
 
   .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--s);border-top:1px solid var(--b);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
   .dock .wrap{display:flex;gap:12px}
@@ -78,12 +94,13 @@
   @media (max-height:460px){.dock{position:static}#listenView{padding-bottom:0}}
 
   .said{padding-top:16px}
-  details{background:var(--s);border:1px solid var(--b);border-radius:8px;margin:16px 0;padding:0 16px}
+  details{border-top:2px solid var(--b);margin:0}
+  #card{margin-top:16px}
   summary{min-height:56px;padding:8px 0;display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
   summary::-webkit-details-marker{display:none}
   summary::after{content:"";width:12px;height:12px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg);margin:-6px 4px 0 0;flex:none}
   details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
-  summary h3,summary h2{flex:1;font-size:1.2rem}
+  summary h3,summary h2{flex:1}
   details>:last-child{margin-bottom:16px}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
   caption{text-align:left;font-weight:600;padding:12px 0 0}
@@ -92,7 +109,9 @@
   thead th{color:var(--m);font-size:.9rem;vertical-align:bottom}
   tbody tr{border-top:1px solid var(--b)}
   small{display:block;font-size:.9rem;line-height:1.35;color:var(--m)}
-  .key{font-weight:600;font-size:1.15rem;line-height:1.3}
+  .key{font:800 1.6rem/1.1 var(--big);font-stretch:80%}
+  .bat tbody tr{position:relative}.bat tbody th,.bat tbody td{padding-bottom:18px}
+  .bat i{position:absolute;left:0;bottom:4px;height:6px;border-radius:3px;background:var(--pop)}
   .now th{font-weight:600}.now small:not(.narrow){color:var(--now)}.now .narrow{font-weight:400}
   .sum{border-top:1px solid var(--b);padding:8px 0}
   .narrow{display:none}
@@ -100,20 +119,25 @@
   [data-size=large] .wide{display:none}
   @media (max-width:359px){.narrow{display:block}.wide{display:none}}
 
+  /* Wide screens: ball on the left, the words on the right. */
+  @media (min-width:800px){
+    .ingame .top .wrap{max-width:1100px}
+    #hero .wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:0 5%;padding-top:16px;padding-bottom:32px;text-align:left}
+    #hero .ball{grid-column:1;grid-row:1/5;align-self:center;width:min(100%,72vh)}
+    #hero .team{grid-column:2;grid-row:1;align-self:end;font-size:2.6rem}
+    #hero .chase{grid-column:2;grid-row:2;padding:12px 0 16px}#hero .need{font-size:2.6rem;color:var(--num)}
+    #hero .side{grid-column:2;grid-row:3;background:none;color:inherit;margin:0;padding:0}
+    #hero .side .line{border-color:currentColor}#hero .side b{color:inherit}
+  }
   /* Big board: fills a TV or tablet. */
   .board #card,.board .settings,.board .said{display:none}
   .board #listenView{padding-bottom:0}
   .board .dock{position:static}
-  .board .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
-  .board #hero{font-size:clamp(1rem,2.4vw,2.6rem)}
-  .board #hero h3,.board .line{font-size:1em}.board .line b{font-size:1.2em}
-  .board .team,.board .need,.board .result{font-size:1.6em}
-  .board .bar{height:1.4em}
-  @media (min-width:800px){
-    .board #hero .live{display:grid;grid-template-columns:3fr 2fr;gap:0 5vw}
-    .board .runs{font-size:min(20vw,36vh)}.board .wkts{font-size:min(7vw,13vh)}
-    .board .chase{grid-column:1/-1;margin-top:12px}.board .side{margin-top:0}
-  }
+  .board .top .wrap,.board #hero .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
+  .board #hero{font-size:clamp(1rem,2.3vw,2.6rem)}
+  .board #hero h3{font-size:1em}.board #hero .line{font-size:1.15em}.board #hero .line b{font-size:1.7em}
+  .board #hero .team{font-size:2em}.board #hero .need{font-size:2.5em}
+  @media (min-width:800px){.board #hero .wrap{min-height:calc(100vh - 60px)}.board #hero .ball{width:min(100%,82vh)}}
 </style>
 </head>
 <body>
@@ -349,9 +373,9 @@
       html += '<h3 class="day">' + esc(ground) + '</h3>';
       byGround[ground].forEach(function (g) {
         var ready = g.ready !== false;
-        html += '<div class="game">' + (ready ? '<div class="chips" aria-hidden="true"><i style="background:' + Card.colours(g.homeTeam).back +
-          '"></i><i style="background:' + Card.colours(g.awayTeam).back + '"></i></div>' : '') +
-          '<h4>' + esc(ready ? g.homeTeam + ' v ' + g.awayTeam : (g.round || 'Game') + ': teams to be decided') + '</h4>' +
+        var side = function (team) { var c = Card.colours(team); return '<span style="background:' + c.back + ';color:' + c.text + '">' + esc(team) + '</span>'; };
+        html += '<div class="game">' + (ready ? '<h4 class="vs">' + side(g.homeTeam) + ' <i>v</i> ' + side(g.awayTeam) + '</h4>'
+          : '<h4>' + esc(g.round || 'Game') + ': teams to be decided</h4>') +
           '<p>' + esc(g.scoreLine) + '</p>' + (REAL ? '<p class="meta">' + esc(g.ground) + '</p>' : '') +
           (ready ? '<button data-game="' + esc(g.gameId) + '" aria-label="Open ' + esc(g.homeTeam + ' versus ' + g.awayTeam + (REAL ? ', ' + g.group : '')) + '">Open game</button>' : '') + '</div>';
       });
@@ -372,6 +396,7 @@
     feedDownSince = null;
     $('listView').classList.add('hidden');
     $('listenView').classList.remove('hidden');
+    document.body.classList.add('ingame');
     $('siteName').classList.add('hidden');
     $('backBtn').classList.remove('hidden');
     $('heroBody').innerHTML = '<h2 class="team">Loading the game</h2>';
@@ -394,7 +419,9 @@
     root.setProperty('--team', c.back);
     root.setProperty('--team-text', c.text);
     root.setProperty('--team-bar', c.bar);
-    $('heroBody').className = 'wrap' + (s.status === 'in_progress' || s.status === 'innings_break' ? ' live' : '');
+    root.setProperty('--team-track', c.track);
+    root.setProperty('--team-num', c.num);
+    root.setProperty('--team-pop', c.pop);
     Card.patch($('heroBody'), Card.hero(s, row));
     Card.patch($('card'), Card.card(s));
     updateScoreDisplay(s);
@@ -467,6 +494,7 @@
     prevSummary = null;
     setText('bigScore', '');
     setText('listenLabel', 'Stop');
+    document.body.classList.add('talking');
     getCtx(); // unlock audio on the Listen tap
     var res = Feed.getSummary(currentId);
     if (!res.ok) queue.sayScore({ text: 'Loading the score.' }); // also unlocks speech on iPhone; the score follows
@@ -483,6 +511,7 @@
   function stopListening() {
     listening = false;
     setText('listenLabel', 'Listen');
+    document.body.classList.remove('talking');
     filler.stop();
     queue.stopAll();
     releaseWakeLock();
@@ -509,6 +538,7 @@
     currentId = null;
     $('listenView').classList.add('hidden');
     $('listView').classList.remove('hidden');
+    document.body.classList.remove('ingame');
     $('siteName').classList.remove('hidden');
     $('backBtn').classList.add('hidden');
     $('bigScore').textContent = '';

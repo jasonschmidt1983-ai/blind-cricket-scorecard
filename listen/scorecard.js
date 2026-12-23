@@ -10,19 +10,21 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // Same team colours as the scorer: background, text on it, chase bar.
+  // Team colours as in the scorer, with a brighter Queensland maroon: background, text on it, ring.
   var COLOURS = [
     [/^(ACT)/i, '#002855', '#FFFFFF', '#FFC72C'],
     [/^(NSW|New South)/i, '#3B5BDB', '#FFFFFF', '#F5C542'],
-    [/^(QLD|Queensland)/i, '#5E1520', '#FFFFFF', '#E8C98A'],
+    [/^(QLD|Queensland)/i, '#7A1A28', '#FFFFFF', '#FFC72C'],
     [/^(SA\b|South Aus)/i, '#B3122A', '#FFFFFF', '#F4F1EA'],
     [/^(TAS)/i, '#1F4D2B', '#FFFFFF', '#E9B824'],
     [/^(VIC)/i, '#17284F', '#FFFFFF', '#FFFFFF'],
     [/^(WA\b|Western)/i, '#E8751A', '#1A1A1A', '#1A1A1A']
   ];
   function colours(team) {
-    var c = COLOURS.filter(function (x) { return x[0].test(team || ''); })[0] || COLOURS[0];
-    return { back: c[1], text: c[2], bar: c[3] };
+    var c = COLOURS.filter(function (x) { return x[0].test(team || ''); })[0] || [null, '#3A4252', '#FFFFFF', '#FFC72C'];
+    var pale = c[2] !== '#FFFFFF'; // Western Australia's orange
+    // num: large text on the team colour. pop: numbers on white.
+    return { back: c[1], text: c[2], bar: c[3], num: c[1] === '#3B5BDB' ? c[2] : c[3], pop: pale ? c[2] : c[1], track: pale ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)' };
   }
 
   function esc(s) {
@@ -46,27 +48,54 @@
     return 'Need ' + (s.target - s.runs) + ' from ' + plural(Math.max(0, Math.round(s.oversPerInnings * 6) - s.balls), 'ball');
   }
 
-  function big(runs, wickets) {
-    return '<p class="score"><span class="runs">' + runs + '</span> <span class="wkts">for ' + wickets + '</span></p>';
+  // The ball: the score printed on it, a ring for progress, sound waves around it.
+  // Screen readers get the same facts as text; the drawing is hidden from them.
+  function ball(top, under, share, gaps) {
+    var waves = '', q, a;
+    for (q = 0; q < 3; q++) {
+      for (a = 0; a < 4; a++) {
+        waves += '<circle class="w' + q + '" cx="200" cy="200" r="' + (202 + q * 20) + '" pathLength="100" stroke-dasharray="7 93" stroke-dashoffset="' + -(9 + a * 25) + '"/>';
+      }
+    }
+    var part = function (cls, len, from) {
+      return '<circle class="' + cls + '" cx="200" cy="200" r="168" pathLength="100" stroke-dasharray="' + len.toFixed(2) + ' 100" stroke-dashoffset="' + (-from).toFixed(2) + '"/>';
+    };
+    return '<svg class="ball" viewBox="0 0 400 400" aria-hidden="true"><g transform="rotate(-90 200 200)"><g class="waves">' + waves + '</g>' +
+      part('track', 100, 0) + part('fill', Math.max(0, Math.min(1, share)) * 100, 0) +
+      gaps.map(function (g) { return part('gap', 1.4, Math.min(1, g) * 100 - 0.7); }).join('') + '</g>' +
+      '<circle class="skin" cx="200" cy="200" r="150"/><image href="img/ball.webp" x="46" y="46" width="308" height="308"/>' +
+      '<text class="runs' + (String(top).length > 2 ? ' long' : '') + '" x="200" y="' + (under ? 236 : 218) + '">' + esc(top) + '</text>' +
+      '<text class="wkts" x="200" y="290">' + esc(under) + '</text></svg>';
   }
+  function score(i) { return ball(i.runs, 'for ' + i.wickets, 1, []) + '<p class="sr">' + i.runs + ' for ' + i.wickets + '</p>'; }
 
   // row: the game's line in the list, for the start time.
   function hero(s, row) {
-    var c = current(s), h = '';
+    var c = current(s), title = '<h2 class="team">' + esc(s.homeTeam + ' v ' + s.awayTeam) + '</h2>', h;
     if (s.status === 'not_started') {
-      return '<h2 class="team">' + esc(s.homeTeam + ' v ' + s.awayTeam) + '</h2><p class="need">No score yet</p>' +
-        '<p>' + esc([row && row.scoreLine, row && row.group, s.ground].filter(Boolean).join(', ')) + '</p>';
+      var at = /(\d+:\d+) (am|pm)/.exec((row && row.scoreLine) || '');
+      return title + (at ? ball(at[1], at[2], 0, []) : '') + '<div class="chase"><p class="need">No score yet</p><p>' +
+        esc([row && row.scoreLine, row && row.group, s.ground].filter(Boolean).join(', ')) + '</p></div>';
     }
     if (s.status === 'completed') {
-      h = '<h2 class="team">' + esc(s.homeTeam + ' v ' + s.awayTeam) + '</h2><p class="result">' + esc(s.result || s.resultText) + '</p>';
-      (s.innings || []).filter(function (i) { return i.balls || i.runs || i.wickets; }).forEach(function (i) {
-        h += '<p class="line"><span>' + esc(i.team) + '</span> <span><b>' + i.runs + ' for ' + i.wickets + '</b></span></p>';
-      });
-      return h;
+      var played = (s.innings || []).filter(function (i) { return i.balls || i.runs || i.wickets; });
+      var best = played.filter(function (i) { return i.team === lead(s); })[0];
+      return title + (best ? score(best) : '') + '<div class="chase"><p class="need">' + esc(s.result || s.resultText) + '</p></div>' +
+        (played.length ? '<div class="side"><h3>Final scores</h3>' + played.map(function (i) {
+          return '<p class="line"><span>' + esc(i.team) + '</span> <b>' + i.runs + ' for ' + i.wickets + '</b></p>';
+        }).join('') + '</div>' : '');
     }
-    h = '<div class="main"><h2 class="team">' + esc(s.battingTeam) + '</h2>' + big(s.runs, s.wickets) +
-      '<p>' + overs(s.balls) + ' of ' + overs(Math.round(s.oversPerInnings * 6)) + ' overs, ' +
-      (s.status === 'innings_break' ? 'innings finished' : s.inningsNumber === 2 ? 'chasing ' + esc(s.bowlingTeam) : 'batting first against ' + esc(s.bowlingTeam)) + '</p></div>';
+
+    var n = need(s), all = Math.round(s.oversPerInnings * 6), fell = c ? c.fow.map(function (f) { return f.runs; }) : [];
+    h = '<h2 class="team">' + esc(s.battingTeam) + '</h2>' +
+      ball(s.runs, 'for ' + s.wickets, n ? s.runs / s.target : s.balls / all, n ? fell.map(function (r) { return r / s.target; }) : []) +
+      '<p class="sr">' + s.runs + ' for ' + s.wickets + '</p><div class="chase">';
+    if (s.status === 'innings_break') h += '<p class="need">' + (s.target ? esc(s.bowlingTeam) + ' need ' + s.target + ' to win' : 'Innings finished') + '</p>';
+    if (n) h += '<p class="need">' + n + '</p>';
+    h += '<p>' + overs(s.balls) + ' of ' + overs(all) + ' overs' +
+      (s.status === 'innings_break' ? '' : n ? ', chasing ' + s.target + ' to beat ' + esc(s.bowlingTeam) : s.inningsNumber === 2 ? ', batting second against ' + esc(s.bowlingTeam) : ', batting first against ' + esc(s.bowlingTeam)) + '</p>';
+    if (fell.length) h += '<p>' + (fell.length === 1 ? 'Wicket fell at ' : 'Wickets fell at ') + andList(fell) + '</p>';
+    h += '</div>';
 
     var inNow = c && c.batting ? c.batting.filter(function (b) { return b.status === 'NOT_OUT'; }) : [];
     if (s.status === 'in_progress' && (inNow.length || s.lastOut)) {
@@ -77,18 +106,7 @@
       if (s.lastOut) h += '<h3>Last wicket</h3><p class="line"><span>' + esc(s.lastOut.name) + '</span> <b>' + s.lastOut.runs + '</b></p>';
       h += '</div>';
     }
-
-    var n = need(s), fell = c ? c.fow.map(function (f) { return f.runs; }) : [];
-    h += '<div class="chase">';
-    if (s.status === 'innings_break' && s.target) h += '<p class="need">' + esc(s.bowlingTeam) + ' need ' + s.target + ' to win</p>';
-    if (n) {
-      var pct = function (r) { return Math.min(100, r / s.target * 100).toFixed(1) + '%'; };
-      h += '<p class="need">' + n + '</p><div class="bar" aria-hidden="true"><i class="fill" style="width:' + pct(s.runs) + '"></i>' +
-        fell.map(function (r) { return '<i class="gap" style="left:' + pct(r) + '"></i>'; }).join('') + '</div>' +
-        '<p class="ends"><span>' + s.runs + ' made</span> <span>Target ' + s.target + '</span></p>';
-    }
-    if (fell.length) h += '<p>' + (fell.length === 1 ? 'Wicket fell at ' : 'Wickets fell at ') + andList(fell) + '</p>';
-    return h + '</div>';
+    return h;
   }
 
   var STATUS = { OUT: 'out', NOT_OUT: 'not out', RETIRED_NOT_OUT: 'retired, not out', RETIRED_OUT: 'retired out' };
@@ -98,12 +116,13 @@
   }
 
   function batting(i, live) {
-    return '<table><caption>' + esc(i.team) + ' batting</caption><thead><tr>' + col('Batter') + col('Runs') + col('Balls') +
+    var top = Math.max.apply(null, i.batting.map(function (b) { return b.runs; }).concat(1));
+    return '<table class="bat"><caption>' + esc(i.team) + ' batting</caption><thead><tr>' + col('Batter') + col('Runs') + col('Balls') +
       col('4s', 'Fours', 'wide') + col('6s', 'Sixes', 'wide') + '</tr></thead><tbody>' +
       i.batting.map(function (b) {
         var now = live && b.status === 'NOT_OUT';
         return '<tr' + (now ? ' class="now"' : '') + '><th scope="row">' + esc(b.name) + ' <small>' +
-          (now ? 'batting, not out' : esc(STATUS[b.status] || '')) + '</small> <small class="narrow">Fours ' + b.fours + ', sixes ' + b.sixes + '</small></th>' +
+          (now ? 'batting, not out' : esc(STATUS[b.status] || '')) + '</small> <small class="narrow">Fours ' + b.fours + ', sixes ' + b.sixes + '</small><i aria-hidden="true" style="width:' + (b.runs / top * 100).toFixed(1) + '%"></i></th>' +
           '<td class="key">' + b.runs + '</td><td>' + b.balls + '</td><td class="wide">' + b.fours + '</td><td class="wide">' + b.sixes + '</td></tr>';
       }).join('') + '</tbody></table>' + extras(i);
   }
@@ -166,10 +185,15 @@
     }
   }
   function attrs(x, y) {
-    ['class', 'style'].forEach(function (n) {
-      var v = y.getAttribute(n);
-      if (v === null) x.removeAttribute(n); else if (x.getAttribute(n) !== v) x.setAttribute(n, v);
-    });
+    var i, n;
+    for (i = 0; i < y.attributes.length; i++) {
+      n = y.attributes[i];
+      if (n.name !== 'open' && x.getAttribute(n.name) !== n.value) x.setAttribute(n.name, n.value);
+    }
+    for (i = x.attributes.length - 1; i >= 0; i--) {
+      n = x.attributes[i].name;
+      if (n !== 'open' && !y.hasAttribute(n)) x.removeAttribute(n);
+    }
   }
 
   return { lead: lead, hero: hero, card: card, sentence: sentence, need: need, colours: colours, patch: patch, esc: esc };

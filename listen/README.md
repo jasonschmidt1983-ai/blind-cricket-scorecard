@@ -35,8 +35,9 @@ listen view — this is what the ground/tent QR codes will point to.
   announcements from clips where the clip set allows and falls back to
   device speech (en-AU) for the rest.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
-- `scorecard.js` — draws the score panel and the batting and bowling tables.
-- `fonts/` — Atkinson Hyperlegible Next, SIL Open Font License (`OFL.txt`).
+- `scorecard.js` — draws the ball, ring and the batting and bowling tables.
+- `img/ball.webp` — 3D ball rendered in Blender. Plain, no holes: check against a real one.
+- `fonts/` — Atkinson Hyperlegible Next and Archivo, SIL Open Font License.
 - `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
 - `filler.js` — trivia/jokes/fake ads + rotation and gap controller.
   **Draft content: Jason to approve before Ballarat.**
