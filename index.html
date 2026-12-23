@@ -383,7 +383,7 @@ body.sun .gsvg{--c0:#000!important;--c1:#444!important}
     <div class="note hide" id="draftNote"><span>Draft restored from last time.</span><button type="button" class="linkbtn" onclick="discardDraft()">Discard draft</button></div>
     <section class="card" aria-labelledby="hMr">
       <div class="ch tight"><h2 id="hMr">Match rules</h2></div>
-      <div class="field"><label for="inTitle">Match title</label><input type="text" id="inTitle"></div>
+      <div class="field"><label for="inTitle">Match title</label><input type="text" id="inTitle" maxlength="200"></div>
       <div class="field"><label for="inMode">Rules</label><select id="inMode"><option value="community">Community (flat 2× for B1)</option><option value="ncic">NCIC (B1 3× or 2×, 40% B1 overs, 10-ball cap)</option></select></div>
       <div class="fgrid">
         <div class="field"><label for="inOv">Overs per innings</label><input type="number" inputmode="numeric" id="inOv" min="1" max="50" aria-describedby="e-inOv"><p class="err" id="e-inOv" role="alert"></p></div>
@@ -548,7 +548,7 @@ function lmsg(t,k,d){const m=$('lvMsg');m.className='msg'+(k?' '+k:'');m.innerHT
 function lfail(t,d){lmsg(t,'bad',d);if(!$('mLive').classList.contains('open'))openM('mLive')}
 function busy(t){const x=setTimeout(()=>lmsg(t),100);return()=>{clearTimeout(x);lmsg('')}}
 function dropLive(msg){REF=null;LIVE=false;CODE='';SE=false;try{localStorage.removeItem('bc_live')}catch(e){}status();render();lfail(msg);say(msg,true)}
-function push(){if(!(LIVE&&!SPEC&&REF))return;if(AUTHON()&&!UID)return;const o={s:JSON.stringify(S),t:firebase.database.ServerValue.TIMESTAMP,title:S.title};if(UID)o.o=UID;
+function push(){if(!(LIVE&&!SPEC&&REF))return;if(AUTHON()&&!UID)return;const o={s:JSON.stringify(S),t:firebase.database.ServerValue.TIMESTAMP,title:S.title.slice(0,200)};if(UID)o.o=UID;
  REF.set(o).then(()=>{if(SE){SE=false;status()}}).catch(e=>{if(/permission_denied/i.test((e.code||'')+(e.message||'')))return dropLive('Another device is scoring this game, so live sync stopped here. Create a live game to share your own score.');SE=true;status();lmsg('Live sync paused. Scores are still saved on this device.','bad',e.message)})}
 function save(){if(SPEC)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push();try{alertCheck()}catch(e){}}
 function fb(){if(!window.firebase){lfail('Live scoring didn’t load. Check your connection and try again.');return null}
