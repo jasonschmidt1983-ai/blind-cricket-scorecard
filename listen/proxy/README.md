@@ -2,7 +2,9 @@
 
 Holds the PlayHQ API key so it never appears in the public listen page.
 
-**Status: written and tested, not deployed.** Deploying needs Jason's yes.
+**Status: live** at `https://playhq-scores.jasonschmidt-1983.workers.dev`
+since 23 Dec 2026. Changing `worker.js` here does not update it: paste the
+new code into Cloudflare and deploy.
 
 ## What it does
 
