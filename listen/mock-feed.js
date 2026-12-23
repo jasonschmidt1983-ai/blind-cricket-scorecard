@@ -25,7 +25,11 @@
  *   lastOut: { name, runs } | null,  // set on the poll where a wicket fell
  *   target: number | null,           // second innings only
  *   inningsSummary: string | null,   // set at innings break
- *   resultText: string | null        // set when completed
+ *   resultText: string | null,       // set when completed
+ *   innings: optional, the full card for scorecard.js: [{ team, bowlingTeam,
+ *     runs, wickets, balls, fow: [{ runs }], extras: { total, wides, ... },
+ *     batting: [{ name, status, runs, balls, fours, sixes }],
+ *     bowling: [{ name, overs, runs, wickets }] }]
  * }
  *
  * Blind cricket note: PlayHQ records B1 batters' doubled runs in the team
@@ -172,6 +176,34 @@
     }
   ];
 
+  // A still example with a full scorecard. Players are made up.
+  function bat(name, status, runs, balls, fours, sixes) {
+    return { name: name, status: status, runs: runs, balls: balls, fours: fours, sixes: sixes };
+  }
+  function bowl(name, overs, runs, wickets) { return { name: name, overs: overs, runs: runs, wickets: wickets }; }
+  var EXAMPLE = [
+    {
+      team: 'ACT', bowlingTeam: 'QLD', runs: 150, wickets: 4, balls: 120,
+      fow: [{ runs: 38 }, { runs: 71 }, { runs: 96 }, { runs: 133 }],
+      extras: { total: 14, wides: 9, noBalls: 1, byes: 4, legByes: 0, penalty: 0 },
+      batting: [bat('Robin Vale', 'OUT', 22, 20, 2, 0), bat('Jesse Ford', 'OUT', 41, 36, 4, 1), bat('Kim Archer', 'OUT', 12, 14, 1, 0),
+        bat('Lee Barton', 'NOT_OUT', 38, 31, 3, 1), bat('Ash Collins', 'OUT', 16, 13, 1, 0), bat('Pat Novak', 'NOT_OUT', 7, 6, 0, 0)],
+      bowling: [bowl('Jordan Pike', 4, 24, 1), bowl('Alex Dunn', 4, 31, 0), bowl('Riley Shaw', 4, 27, 2), bowl('Sam Okafor', 4, 33, 1), bowl('Terry Lim', 4, 31, 0)]
+    },
+    {
+      team: 'QLD', bowlingTeam: 'ACT', runs: 87, wickets: 3, balls: 68,
+      fow: [{ runs: 31 }, { runs: 58 }, { runs: 79 }],
+      extras: { total: 9, wides: 3, noBalls: 0, byes: 6, legByes: 0, penalty: 0 },
+      batting: [bat('Casey Bell', 'OUT', 34, 28, 3, 0), bat('Morgan Lee', 'OUT', 21, 19, 2, 0), bat('Riley Shaw', 'OUT', 8, 9, 0, 0),
+        bat('Jordan Pike', 'NOT_OUT', 12, 8, 1, 0), bat('Alex Dunn', 'NOT_OUT', 3, 4, 0, 0)],
+      bowling: [bowl('Sam Hart', 3, 21, 1), bowl('Taylor Quinn', 3, 19, 1), bowl('Jamie Cole', 3, 26, 1), bowl('Drew Walsh', 2.2, 15, 0)]
+    }
+  ];
+  GAMES.push({
+    id: 'act-qld', homeTeam: 'ACT', awayTeam: 'QLD', ground: 'Full scorecard example', oversPerInnings: 20, script: [],
+    start: { runs: 87, wickets: 3, balls: 68, battingFirst: 'QLD', inningsNumber: 2, target: 151, innings: EXAMPLE }
+  });
+
   function freshState(g) {
     var st = g.start || {};
     var battingFirst = st.battingFirst || g.homeTeam;
@@ -179,14 +211,14 @@
       gameId: g.id, homeTeam: g.homeTeam, awayTeam: g.awayTeam, ground: g.ground,
       oversPerInnings: g.oversPerInnings,
       status: st.completed ? 'completed' : 'in_progress',
-      inningsNumber: st.completed ? 2 : 1,
+      inningsNumber: st.completed ? 2 : st.inningsNumber || 1,
       battingTeam: battingFirst,
       bowlingTeam: battingFirst === g.homeTeam ? g.awayTeam : g.homeTeam,
       firstInningsTeam: battingFirst,
       runs: st.runs || 0, wickets: st.wickets || 0, balls: st.balls || 0,
       striker: st.striker || { name: '', runs: 0 },
       nonStriker: st.nonStriker || { name: '', runs: 0 },
-      lastOut: null, target: null, inningsSummary: null,
+      lastOut: null, target: st.target || null, inningsSummary: null, innings: st.innings || null,
       resultText: st.resultText || null,
       firstInningsRuns: null,
       _idx: 0, _available: true

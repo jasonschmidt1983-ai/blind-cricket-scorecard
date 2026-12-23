@@ -8,8 +8,8 @@
  *   GET /games/:id/summary  -> one game's score, allowed grades only
  *
  * The key never reaches the browser. Replies carry only what the listen
- * page reads out: the only player names sent are batters who are out, and
- * players PlayHQ hides are sent without a name.
+ * page shows or reads out. Names are sent only for players who have batted or
+ * bowled, and never for players PlayHQ hides.
  */
 
 const API = 'https://api.playhq.com';
@@ -18,7 +18,11 @@ const SITE = 'https://jasonschmidt1983-ai.github.io';
 // New IDs each season. Override with GRADE_IDS (comma separated).
 const GRADES = '88e25a20-db12-4b9c-940b-d21ee4e5641d,8f7e6e4d-c953-45b8-9dab-772d40b6e9bb';
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
-const STATS = ['TOTAL_SCORE', 'TOTAL_OUTS', 'TOTAL_OVERS', 'OVER_LIMIT'];
+const TEAM_STATS = ['TOTAL_SCORE', 'TOTAL_OUTS', 'TOTAL_OVERS', 'OVER_LIMIT', 'TOTAL_EXTRAS',
+  'EXTRA_WIDES', 'EXTRA_NO_BALLS', 'EXTRA_BYES', 'EXTRA_LEG_BYES', 'EXTRA_PENALTY_RUNS'];
+// The first type in each list marks someone who has batted or bowled.
+const BAT_STATS = ['BALLS_FACED', 'TOTAL_RUNS', 'FOURS', 'SIXES'];
+const BOWL_STATS = ['OVERS', 'RUNS', 'WICKETS'];
 
 export default {
   async fetch(request, env) {
@@ -80,22 +84,35 @@ async function gradeGames(gradeId, env) {
 }
 
 function trimSummary(d) {
-  const out = new Set();
-  const periods = (d.periods || []).map((p) => ({
-    sequenceNo: p.sequenceNo,
-    teams: (p.teams || []).filter((t) => t.discipline === 'BATTING').map((t) => {
-      const fallOfWickets = (t.fallOfWickets || []).map(({ sequenceNo, appearanceId, batterScore }) => {
-        out.add(appearanceId);
-        return { sequenceNo, appearanceId, batterScore };
-      });
-      return { id: t.id, statistics: (t.statistics || []).filter((s) => STATS.includes(s.type)), fallOfWickets };
-    })
-  }));
+  const played = new Set(); // batted or bowled
+  const line = (stats, types) => (stats || []).filter((s) => types.includes(s.type)).map(({ type, value }) => ({ type, value }));
+  const people = (team, types) => (team.appearances || [])
+    .filter((a) => (a.statistics || []).some((s) => s.type === types[0] && s.value !== null))
+    .map((a) => {
+      played.add(a.id);
+      return { id: a.id, order: a.displayOrder, status: a.status, statistics: line(a.statistics, types) };
+    });
+  const periods = (d.periods || []).map((p) => {
+    const bowl = (p.teams || []).find((t) => t.discipline === 'BOWLING');
+    return {
+      sequenceNo: p.sequenceNo,
+      teams: (p.teams || []).filter((t) => t.discipline === 'BATTING').map((t) => ({
+        id: t.id,
+        statistics: line(t.statistics, TEAM_STATS),
+        batting: people(t, BAT_STATS),
+        fallOfWickets: (t.fallOfWickets || []).map(({ sequenceNo, appearanceId, batterScore, runs }) => {
+          played.add(appearanceId);
+          return { sequenceNo, appearanceId, batterScore, runs };
+        })
+      })),
+      bowling: bowl ? people(bowl, BOWL_STATS) : []
+    };
+  });
   return {
     id: d.id, status: d.status, periods,
     ground: d.playingSurfaces && d.playingSurfaces[0] && d.playingSurfaces[0].venue && d.playingSurfaces[0].venue.name,
     teams: (d.teams || []).map(({ id, name, isHomeTeam, outcome }) => ({ id, name, isHomeTeam, outcome })),
-    players: (d.appearances || []).filter((a) => out.has(a.id) && a.visible === true)
+    players: (d.appearances || []).filter((a) => played.has(a.id) && a.visible === true)
       .map((a) => ({ id: a.id, name: [a.firstName, a.lastName].filter(Boolean).join(' ') }))
   };
 }

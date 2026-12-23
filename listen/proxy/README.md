@@ -11,8 +11,8 @@ new code into Cloudflare and deploy.
 - `GET /games`: draw and results for the allowed grades.
 - `GET /games/:id/summary`: one game's score, only if it is in an allowed grade.
 - Anything else is refused without calling PlayHQ.
-- Sends only what the page reads out. The only player names are batters who
-  are out. Players PlayHQ hides are sent without a name.
+- Sends only what the page shows or reads out. Names are sent only for
+  players who have batted or bowled, and never for players PlayHQ hides.
 - Asks PlayHQ at most about once a minute per game, however many listen.
 - Only the scorecard's own website can use it from a browser.
 
