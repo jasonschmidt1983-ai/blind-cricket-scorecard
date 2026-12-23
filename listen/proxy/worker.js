@@ -1,8 +1,8 @@
 /*
  * worker.js — PlayHQ read-only key proxy (Cloudflare Worker style).
  *
- * Not deployed yet. Deploy with the key stored as a secret named
- * PLAYHQ_API_KEY, then set PLAYHQ_PROXY_URL in listen/index.html.
+ * Deployed by hand (see README.md). The key is a Cloudflare secret named
+ * PLAYHQ_API_KEY. listen/index.html holds the address in PLAYHQ_PROXY_URL.
  *
  *   GET /games              -> draw and results for the allowed grades
  *   GET /games/:id/summary  -> one game's score, allowed grades only

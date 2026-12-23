@@ -1,7 +1,7 @@
 # NCIC Listen Mode — demo build
 
-Spoken scores for blind cricket. Runs on practice games until the PlayHQ
-proxy is deployed. Follows the plan at
+Spoken scores for blind cricket, read from PlayHQ. Practice games are at
+`?demo` or `?game=act-nsw`. Follows the plan at
 `~/workspace/your_files/playhq-listen-mode-build-plan.md`.
 
 ## Run the demo
@@ -37,7 +37,7 @@ listen view — this is what the ground/tent QR codes will point to.
 - `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
 - `filler.js` — trivia/jokes/fake ads + rotation and gap controller.
   **Draft content: Jason to approve before Ballarat.**
-- `proxy/` — key proxy (not deployed yet) and a script to test one game ID.
+- `proxy/` — key proxy (live on Cloudflare) and a script to test one game ID.
 - `tests/run-tests.js`, `tests/real-feed-tests.js` — headless tests, run
   with `node`. No network or key needed.
 
@@ -73,14 +73,16 @@ recalculates.
 - Game links need the full game ID. The short code in a PlayHQ web address
   is refused (HTTP 400).
 
-## Go live
+## Switching the feed on or off
 
-1. Deploy the proxy with the key as a secret (see `proxy/README.md`).
-2. Put its address in `PLAYHQ_PROXY_URL` in `index.html`. Empty means
-   practice games. `?demo` or `?game=act-nsw` always opens practice games.
-3. Watch a real match and confirm the score moves before promising anyone
+`PLAYHQ_PROXY_URL` in `index.html` holds the proxy address (see
+`proxy/README.md`). Empty it to put every visitor back on practice games.
+
+Still to do:
+
+1. Watch a real match and confirm the score moves before promising anyone
    in-play scores.
-4. Print QR codes per game pointing at `?game=<full game id>`.
+2. Print QR codes per game pointing at `?game=<full game id>`.
 
 ## Voice: Scotty
 

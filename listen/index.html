@@ -95,7 +95,7 @@
 
   // ===== Configuration =====
   // GO LIVE: put the deployed proxy address here (see proxy/README.md). Empty = practice games.
-  var PLAYHQ_PROXY_URL = '';
+  var PLAYHQ_PROXY_URL = 'https://playhq-scores.jasonschmidt-1983.workers.dev';
   var params = new URLSearchParams(location.search);
   var practice = params.has('demo') || /^[a-z]+-[a-z]+$/.test(params.get('game') || ''); // ?game=act-nsw
   var REAL = !!PLAYHQ_PROXY_URL && !practice;
