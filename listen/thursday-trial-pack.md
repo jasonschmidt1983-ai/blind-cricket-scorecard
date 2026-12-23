@@ -11,10 +11,10 @@ Purpose: hear the listen mode on real phones, with B1 players, before Ballarat. 
 
 ## On the night (about 15 minutes)
 
-1. **Phone check (5 min):** open the demo link on one iPhone and one Android. Start the ACT v NSW game, tap Listen. Check: Scotty's clips play, the phone voice fills names and overs, volume is clear outdoors.
+1. **Phone check (5 min):** open the demo link on one iPhone and one Android. Start the ACT v NSW game, tap Listen. Check: Scotty's clips play, the phone voice reads names and runs needed as separate lines and never cuts into a score, volume is clear outdoors.
 2. **B1 listening test (5 min):** two or three B1 players listen with earbuds or the speaker while a mock over plays. Ask the questions below.
 3. **Tent mode (3 min):** tablet + speaker, tent mode on. Check the screen stays awake and announcements carry across the tent area.
-4. **Filler check (2 min):** run the SA v WA game; its quiet gap triggers filler after about 25 seconds. Confirm trivia pause feels right and filler stops the instant the score changes.
+4. **Filler check (2 min):** untick "Just the scores", then run the SA v WA game; its quiet gap triggers filler after about 25 seconds. Confirm trivia pause feels right and filler stops the instant the score changes.
 5. **Screen reader spot-check:** one pass with VoiceOver or TalkBack: can a player find the Listen button and hear the score without sighted help?
 
 ## Questions for players

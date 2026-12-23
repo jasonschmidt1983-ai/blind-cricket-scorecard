@@ -128,25 +128,26 @@ function segSummary(segs) {
 }
 {
   const s = state({ runs: 148, wickets: 8, balls: 119 });
-  eq('score line: TTS team, Scotty total, TTS overs',
+  eq('score line is all Scotty',
     segSummary(Scotty.segmentsForEvent(Engine.diffEvent(state({ runs: 146, wickets: 8, balls: 118 }), s))),
-    '{ACT} [n1 hundred and n40 n8 for n8] {19.5 overs.}');
+    '[n1 hundred and n40 n8 for n8]');
   const wEv = Engine.diffEvent(state(), state({ wickets: 3, balls: 38, lastOut: { name: 'Roles', runs: 20 }, striker: { name: 'Plummer', runs: 0 } }));
-  eq('wicket: Scotty sting, TTS name, Scotty total',
+  eq('wicket: Scotty call and total, then one device line',
     segSummary(Scotty.segmentsForEvent(wEv)),
-    '[wicket] {Roles out for 20.} {ACT} [n40 for n3] {6.2 overs.}');
+    '[wicket n40 for n3] {Roles out for 20.}');
   const mEv = Engine.diffEvent(state({ striker: { name: 'Roles', runs: 48 } }), state({ runs: 44, balls: 39, striker: { name: 'Roles', runs: 52 } }));
-  check('milestone starts with fiftyup clip', Scotty.segmentsForEvent(mEv)[0].clips.join() === 'fiftyup');
+  check('milestone starts with fiftyup clip', Scotty.segmentsForEvent(mEv)[0].clips[0] === 'fiftyup');
   const eEv = Engine.diffEvent(
     state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 90, wickets: 3, balls: 71, target: 149, striker: { name: 'Smith', runs: 30 } }),
     state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 94, wickets: 3, balls: 72, target: 149, striker: { name: 'Smith', runs: 34 } }));
   const eSegs = Scotty.segmentsForEvent(eEv);
-  eq('end of over: four clip then overdone clip', eSegs[0].clips.join() + '/' + eSegs[1].clips.join(), 'c4/overdone');
+  eq('end of over: four, over done, total and overs in one Scotty line', eSegs[0].clips.join(' '), 'c4 overdone n90 n4 for n3 n12 overs');
   check('chase maths falls back to TTS', eSegs.some(x => x.tts && /required rate 6.88/.test(x.tts)));
   const bEv = Engine.diffEvent(state(), state({ status: 'innings_break', runs: 148, wickets: 8, balls: 120, target: 149, inningsSummary: 'x' }));
   const bSegs = Scotty.segmentsForEvent(bEv);
-  eq('break starts with inningsover clip', bSegs[0].clips.join(), 'inningsover');
-  check('break assembles target number in Scotty', bSegs.some(x => x.clips && x.clips.join() === 'n1,hundred,and,n40,n9'));
+  eq('break starts with inningsover clip', bSegs[0].clips[0], 'inningsover');
+  eq('break reads the target as one device line', bSegs[1].tts, 'NSW need 149 to win.');
+  check('no line swaps voice more than once', [s && Engine.diffEvent(null, s), wEv, mEv, eEv, bEv].every(e => Scotty.segmentsForEvent(e).length <= 2));
   const rEv = Engine.diffEvent(state({ inningsNumber: 2 }), state({ status: 'completed', inningsNumber: 2, battingTeam: 'NSW', runs: 136, wickets: 9, resultText: 'ACT won by 12 runs' }));
   check('result falls back to TTS (no won-by clips yet)', Scotty.segmentsForEvent(rEv).every(x => x.tts));
   check('clips-to-record list covers team names and point', Scotty.CLIPS_TO_RECORD.some(c => c.key === 'team-act') && Scotty.CLIPS_TO_RECORD.some(c => c.key === 'point'));
@@ -275,6 +276,19 @@ console.log('Filler controller');
   const afterStop = spoken.length;
   advance(10000);
   eq('stop silences filler for good', spoken.length, afterStop);
+
+  // Browsers reject setTimeout called as a method. Node does not, which hid
+  // a crash that made the page repeat "wicket" on every score.
+  const realSet = global.setTimeout, realClear = global.clearTimeout;
+  const strict = fn => function () { if (this !== undefined && this !== global) throw new TypeError('Illegal invocation'); return fn.apply(global, arguments); };
+  global.setTimeout = strict(realSet); global.clearTimeout = strict(realClear);
+  let err = '';
+  try {
+    const c = new Filler.FillerController({ idleMs: 1e6, gapMs: 1, deck, speakFiller: () => true, stopFiller() {}, isBusy: () => false });
+    c.start(); c.notifyScoreChange(); c.stop();
+  } catch (e) { err = e.message; }
+  global.setTimeout = realSet; global.clearTimeout = realClear;
+  eq('default timers work the way browsers call them', err, '');
 }
 
 console.log('Mock feed integration: ACT v NSW full game');

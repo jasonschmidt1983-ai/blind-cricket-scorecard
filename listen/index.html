@@ -71,13 +71,13 @@
       <p class="note" id="rateNote">Slide left for slower, right for faster.</p>
       <label for="voiceSel">Voice</label>
       <select id="voiceSel" style="font-size:19px;padding:12px;min-height:56px;width:100%">
-        <option value="scotty" selected>Scotty's voice (recorded calls, device voice fills the gaps)</option>
+        <option value="scotty" selected>Scotty's voice (scores and calls; phone voice reads names, chases and results)</option>
         <option value="device">Device voice only</option>
       </select>
       <p class="note" id="voiceStatus">Scotty's clips loading…</p>
-      <label><input type="checkbox" id="justScores"> Just the scores (no trivia, jokes or fake ads in the breaks)</label>
+      <label><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads in the breaks)</label>
       <label><input type="checkbox" id="tentMode"> Team tent mode (bigger text, screen stays awake)</label>
-      <p class="note">No login. No app to install. One tap on Listen and every score change is spoken until you press Stop. During breaks you will hear cricket trivia, clean jokes and silly fake ads, unless you tick "Just the scores".</p>
+      <p class="note">No login. No app to install. One tap on Listen and every score change is spoken until you press Stop. Untick "Just the scores" to hear cricket trivia, clean jokes and silly fake ads in the breaks, in the phone voice.</p>
     </section>
   </section>
 
@@ -163,7 +163,7 @@
   function reportScotty() {
     var n = Object.keys(scottyBuffers).length;
     $('voiceStatus').textContent = n >= 40
-      ? 'Scotty\'s voice ready (' + n + ' clips). Team names, batter names and chase maths use the device voice until extra clips are recorded.'
+      ? 'Scotty\'s voice ready (' + n + ' clips). He says every score. The phone voice reads names, runs needed and results as separate lines.'
       : 'Scotty\'s clips did not load fully (' + n + '). Device voice will be used.';
   }
 
@@ -294,6 +294,7 @@
     updateScoreDisplay(next);
     if (listening) {
       var ev = Engine.diffEvent(prevSummary, next);
+      prevSummary = next; // before anything that could throw, or old wickets repeat
       if (ev) {
         queue.sayScore(itemForEvent(ev));
         if (next.status === 'innings_break' || next.status === 'completed') filler.notifyBreak();
