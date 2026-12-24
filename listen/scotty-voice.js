@@ -116,12 +116,15 @@
    *   tts:   { speak(text, onend), cancel() }
    *   rate:  () => playback rate applied to clips and TTS
    *   onText(text): called when an item starts (for on-screen display)
+   *   onPart(kind): called as each part starts, 'clips' or 'tts'
    */
   function ScottyPlayer(deps) {
     this.audio = deps.audio;
     this.tts = deps.tts;
     this.rate = deps.rate || function () { return 1; };
     this.onText = deps.onText || function () {};
+    this.onPart = deps.onPart || function () {};
+    this._levels = {};
     this._sources = [];
     this._token = 0;
   }
@@ -143,6 +146,7 @@
     if (i >= segments.length) { onend(); return; }
     var seg = segments[i];
     var self = this;
+    this.onPart(seg.clips ? 'clips' : 'tts');
     if (seg.clips) {
       this._playClips(seg.clips, token, function () { self._playSegments(segments, i + 1, token, onend); });
     } else {
@@ -150,12 +154,45 @@
     }
   };
 
+  // The recordings differ in loudness by about 7 dB ("six" was the quietest)
+  // and carry silence at each end. Measure each clip once and even them out.
+  ScottyPlayer.prototype._level = function (k, buf) {
+    if (this._levels[k]) return this._levels[k];
+    var out = { gain: 1, from: 0, length: buf.duration };
+    if (buf.getChannelData) {
+      var d = buf.getChannelData(0), peak = 0, i, a = 0, b = d.length - 1, sum = 0, n = 0;
+      for (i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+      if (peak > 0) {
+        while (Math.abs(d[a]) < peak * 0.04) a++;
+        while (Math.abs(d[b]) < peak * 0.04) b--;
+        for (i = a; i <= b; i++) if (Math.abs(d[i]) > peak * 0.05) { sum += d[i] * d[i]; n++; }
+        out.gain = Math.min(3, 0.14 / Math.sqrt(sum / n));
+        out.from = Math.max(0, a / buf.sampleRate - 0.012);
+        out.length = Math.min(buf.duration, b / buf.sampleRate + 0.04) - out.from;
+      }
+    }
+    return (this._levels[k] = out);
+  };
+
+  // A broadcast-style voice chain: less boxiness, more clarity, steady level.
+  ScottyPlayer.prototype._output = function (ctx) {
+    if (this._out && this._outCtx === ctx) return this._out;
+    var input = ctx.createGain();
+    if (ctx.createBiquadFilter && ctx.createDynamicsCompressor) {
+      var low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), comp = ctx.createDynamicsCompressor();
+      low.type = 'peaking'; low.frequency.value = 420; low.Q.value = 0.9; low.gain.value = -2.5;
+      high.type = 'highshelf'; high.frequency.value = 3000; high.gain.value = 3;
+      comp.threshold.value = -24; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.09;
+      input.connect(low); low.connect(high); high.connect(comp); comp.connect(ctx.destination);
+    } else input.connect(ctx.destination);
+    this._outCtx = ctx;
+    return (this._out = input);
+  };
+
   ScottyPlayer.prototype._playClips = function (keys, token, done) {
     var ctx = this.audio.ctx();
     if (!ctx) { done(); return; }
-    var gain = ctx.createGain();
-    gain.gain.value = 1;
-    gain.connect(ctx.destination);
+    var output = this._output(ctx);
     var rate = this.rate();
     var t = ctx.currentTime + 0.03;
     var last = null;
@@ -166,17 +203,20 @@
       var src = ctx.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = rate;
+      var level = self._level(k, buf);
+      var gain = ctx.createGain();
+      gain.gain.value = level.gain;
       src.connect(gain);
-      src.start(t);
+      gain.connect(output);
+      src.start(t, level.from, level.length);
       self._sources.push(src);
       last = src;
-      // Gap tuning mirrors the scorecard: tight inside numbers, looser
-      // before "for"/"overs", longest after event calls.
-      var gap = 0.12;
-      if (/^n(20|30|40|50|60|70|80|90)$/.test(k)) gap = 0.05;
-      else if (k === 'and') gap = 0.08;
-      else if (CALL_CLIPS.indexOf(k) !== -1) gap = 0.3;
-      t += buf.duration / rate + gap;
+      // Tight inside numbers, looser before "for"/"overs", longest after event calls.
+      var gap = 0.05;
+      if (/^n(20|30|40|50|60|70|80|90)$/.test(k)) gap = 0.01;
+      else if (k === 'and') gap = 0.02;
+      else if (CALL_CLIPS.indexOf(k) !== -1) gap = 0.18;
+      t += level.length / rate + gap;
     });
     if (!last) { done(); return; }
     last.onended = function () { if (token === self._token) done(); };
