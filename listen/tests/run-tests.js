@@ -302,6 +302,9 @@ console.log('Mock feed integration: ACT v NSW full game');
     if (res.summary.status === 'completed' && guard > 90) break;
   }
   const joined = announcements.join('\n');
+  const adds = c => c.batting.reduce((t, b) => t + b.runs, 0) === c.runs && c.bowling.reduce((t, b) => t + b.runs, 0) === c.runs &&
+    c.batting.reduce((t, b) => t + b.balls, 0) === c.balls && c.fow.length === c.wickets;
+  check('practice game has a full card for both innings, and it adds up', last.innings.length === 2 && last.innings.every(adds));
   check('wicket announced', /Wicket\. Kent out for 1\./.test(joined));
   check('fifty announced', /Fifty for Roles/.test(joined));
   check('innings break announced', /End of innings\. ACT finished on 148 for 8/.test(joined));
