@@ -46,7 +46,7 @@
   }
 
   // Structured diff: returns an event describing what changed, with the
-  // plain-text announcement attached. Voice builders (e.g. Scotty clips)
+  // plain-text announcement attached. Voice builders (pair-voice.js)
   // use the structured fields; diffAnnouncement() returns just the text.
   function diffEvent(prev, next) {
     if (!next) return null;
@@ -139,7 +139,7 @@
    * SpeechQueue: speaks one item at a time through an injected player
    * ({ play(item, onend), cancel() }). An item is { text, segments } —
    * text is the plain announcement (shown on screen, used for repeat),
-   * segments is an optional voice plan (Scotty clips + TTS pieces) the
+   * segments is an optional voice plan (recorded clips + phone voice pieces) the
    * player renders. Score announcements outrank filler: a score cancels
    * filler instantly, and a newer score replaces a pending older one
    * (latest state wins).

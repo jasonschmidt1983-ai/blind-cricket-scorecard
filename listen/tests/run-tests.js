@@ -14,7 +14,7 @@
 const Engine = require('../listen-engine.js');
 const Filler = require('../filler.js');
 const Feed = require('../mock-feed.js');
-const Scotty = require('../scotty-voice.js');
+const Pair = require('../pair-voice.js');
 
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
@@ -112,102 +112,88 @@ function fakePlayer() {
   eq('repeat-last holds latest score', q.lastScoreText, 'ACT 15 for 1.');
 }
 
-console.log('Scotty voice: number assembly');
-eq('numClips 0', Scotty.numClips(0).join(','), 'n0');
-eq('numClips 7', Scotty.numClips(7).join(','), 'n7');
-eq('numClips 20', Scotty.numClips(20).join(','), 'n20');
-eq('numClips 45', Scotty.numClips(45).join(','), 'n40,n5');
-eq('numClips 99', Scotty.numClips(99).join(','), 'n90,n9');
-eq('numClips 100', Scotty.numClips(100).join(','), 'n1,hundred');
-eq('numClips 148', Scotty.numClips(148).join(','), 'n1,hundred,and,n40,n8');
-eq('numClips 999', Scotty.numClips(999).join(','), 'n9,hundred,and,n90,n9');
-
-console.log('Scotty voice: segments per announcement');
-function segSummary(segs) {
-  return segs.map(s => s.clips ? '[' + s.clips.join(' ') + ']' : '{' + s.tts + '}').join(' ');
-}
+console.log('Commentary pair: lines');
+const clipsOf = (ev, o) => [].concat(...Pair.segmentsForEvent(ev, o).map(x => x.clips || []));
+const phoneOf = (ev, o) => Pair.segmentsForEvent(ev, o).map(x => x.tts).filter(Boolean).join(' ');
+const quiet = { talk: false };
 {
-  const s = state({ runs: 148, wickets: 8, balls: 119 });
-  eq('score line is all Scotty',
-    segSummary(Scotty.segmentsForEvent(Engine.diffEvent(state({ runs: 146, wickets: 8, balls: 118 }), s))),
-    '[n1 hundred and n40 n8 for n8]');
+  const chaseState = (o) => state(Object.assign({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 94, wickets: 3, balls: 72, target: 149, striker: { name: 'Smith', runs: 34 } }, o));
+  eq('a score is Russo alone', clipsOf(Engine.diffEvent(state({ runs: 146, wickets: 8, balls: 118 }), state({ runs: 148, wickets: 8, balls: 119 }))).join(' '), 'r/148 r/for-8');
+  const four = Engine.diffEvent(state({ runs: 40, wickets: 2, balls: 37 }), state({ runs: 44, wickets: 2, balls: 38 }));
+  const c = clipsOf(four);
+  check('four: Russo, then Bruce, then the score', /^r\/.*four$/.test(c[0]) && c[1].startsWith('b/') && c.slice(-2).join(' ') === 'r/44 r/for-2', c.join(' '));
+  check('scores only: Bruce makes no comments', !clipsOf(four, quiet).some(k => k.startsWith('b/')));
+  check('comments change from one four to the next', clipsOf(four)[1] !== clipsOf(four)[1]);
   const wEv = Engine.diffEvent(state(), state({ wickets: 3, balls: 38, lastOut: { name: 'Roles', runs: 20 }, striker: { name: 'Plummer', runs: 0 } }));
-  eq('wicket: Scotty call and total, then one device line',
-    segSummary(Scotty.segmentsForEvent(wEv)),
-    '[wicket n40 for n3] {Roles out for 20.}');
-  const mEv = Engine.diffEvent(state({ striker: { name: 'Roles', runs: 48 } }), state({ runs: 44, balls: 39, striker: { name: 'Roles', runs: 52 } }));
-  check('milestone starts with fiftyup clip', Scotty.segmentsForEvent(mEv)[0].clips[0] === 'fiftyup');
-  const eEv = Engine.diffEvent(
-    state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 90, wickets: 3, balls: 71, target: 149, striker: { name: 'Smith', runs: 30 } }),
-    state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 94, wickets: 3, balls: 72, target: 149, striker: { name: 'Smith', runs: 34 } }));
-  const eSegs = Scotty.segmentsForEvent(eEv);
-  eq('end of over: four, over done, total and overs in one Scotty line', eSegs[0].clips.join(' '), 'c4 overdone n90 n4 for n3 n12 overs | need n50 n5 from n40 n8 balls | required-rate n6 point n8 n8');
-  eq('only the batter is left for the device voice', eSegs[1].tts, 'Smith 34 not out.');
+  eq('wicket: the phone voice adds only who is out', phoneOf(wEv), 'Roles out for 20.');
+  const eEv = Engine.diffEvent(chaseState({ runs: 90, balls: 71 }), chaseState({}));
+  eq('end of over: team, score, overs and Bruce on the chase', clipsOf(eEv, quiet).slice(-7).join(' '), 'r/new-south-wales r/94 r/for-3 r/after-12-overs | b/need-55 b/from-48-balls');
+  eq('nothing left for the phone voice', phoneOf(eEv), '');
+  const early = Engine.diffEvent(chaseState({ runs: 10, balls: 11 }), chaseState({ runs: 11, balls: 12 }));
+  eq('a chase beyond the recordings is still spoken', phoneOf(early), 'NSW need 138 from 108 balls.');
   const bEv = Engine.diffEvent(state(), state({ status: 'innings_break', runs: 148, wickets: 8, balls: 120, target: 149, inningsSummary: 'x' }));
-  const bSegs = Scotty.segmentsForEvent(bEv);
-  eq('break starts with inningsover clip', bSegs[0].clips[0], 'inningsover');
-  eq('break: Scotty reads the target', bSegs[0].clips.slice(-9).join(' '), '| team-nsw need n1 hundred and n40 n9 to-win');
-  check('no line swaps voice more than once', [s && Engine.diffEvent(null, s), wEv, mEv, eEv, bEv].every(e => Scotty.segmentsForEvent(e).length <= 2));
-  const rEv = Engine.diffEvent(state({ inningsNumber: 2 }), state({ status: 'completed', inningsNumber: 2, battingTeam: 'NSW', runs: 136, wickets: 9, resultText: 'ACT won by 12 runs' }));
-  check('a result with unrecorded words is all device voice', Scotty.segmentsForEvent(rEv).every(x => x.tts));
-  const real = require('fs').readFileSync(require('path').join(__dirname, '../voice.js'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '../voice-more.js'), 'utf8');
-  const used = [].concat(...[Engine.diffEvent(null, state({ inningsNumber: 2, target: 149, runs: 90 })), wEv, mEv, eEv, bEv,
-    { type: 'result', text: 'Result: Victoria women won. ACT 9 for 1, Victoria women 10 for 0.', summary: state({ resultText: 'Victoria women won. ACT 9 for 1, Victoria women 10 for 0' }) },
-    { type: 'result', text: 'Result: Match tied.', summary: state({ resultText: 'Match tied' }) },
-    { type: 'secondInnings', summary: state({ target: 149 }) }, { type: 'notStarted', summary: state() }, { type: 'wicket', fell: 3, summary: state({ balls: 6 }) }]
-    .map(e => { const g = Scotty.segmentsForEvent(e); check('Scotty reads: ' + e.type, !!g[0].clips); return [].concat(...g.map(x => x.clips || [])); }))
-    .concat('team-qld', 'team-sa', 'team-wa', 'team-vic', 'team-nsw', 'age', 'ball');
-  check('every word he uses has a recording', used.every(k => k === '|' || real.includes('"' + k + '"')), used.filter(k => k !== '|' && !real.includes('"' + k + '"')).join());
+  eq('break: the target is always spoken', phoneOf(bEv), 'NSW need 149 to win.');
+  check('a short target is all Bruce', clipsOf(Engine.diffEvent(state(), state({ status: 'innings_break', runs: 80, target: 81, inningsSummary: 'x' }))).slice(-2).join(' ') === 'b/need-81 b/to-win');
+  const odd = Engine.diffEvent(state({ inningsNumber: 2 }), state({ status: 'completed', inningsNumber: 2, battingTeam: 'NSW', runs: 136, wickets: 9, resultText: 'ACT won by 12 runs' }));
+  eq('an unusual result is all phone voice', phoneOf(odd), odd.text);
+  const big = Engine.diffEvent(state({ runs: 260, balls: 100 }), state({ runs: 261, balls: 101 }));
+  eq('a score past 260 is all phone voice', phoneOf(big), big.text);
+  eq('no runs is nought', clipsOf(Engine.diffEvent(null, state({ runs: 0, wickets: 0, balls: 1 })), quiet).join(' '), 'r/act r/batting r/nought r/for-nought');
+  const say = (need, balls) => clipsOf(Engine.diffEvent(chaseState({ balls: 120 - balls - 1, runs: 149 - need }), chaseState({ balls: 120 - balls, runs: 149 - need }))).join(' ');
+  check('comments fit the chase', /big-ask/.test(say(50, 18)) && /not-many/.test(say(5, 30)) && /game-on|tight/.test(say(14, 12)) && !/ask|many|game-on|tight/.test(say(50, 48)));
+
+  // Every line the app can build must have its recordings on disk.
+  const fs = require('fs'), dir = require('path').join(__dirname, '../voice/');
+  const used = new Set([].concat(...Object.values(Pair.LINES), Object.values(Pair.TEAMS).map(t => 'r/' + t)));
+  const add = (ev, o) => clipsOf(ev, o).forEach(k => used.add(k));
+  for (let r = 0; r <= 260; r++) add({ type: 'score', summary: state({ runs: r, wickets: r % 11, balls: (r % 20 + 1) * 6 }) });
+  for (let n = 1; n <= 100; n++) { add({ type: 'endOfOver', summary: chaseState({ runs: 149 - n, balls: 60 + n % 60 }) }); add({ type: 'break', summary: state({ target: n }) }); }
+  for (const [n, b] of [[50, 18], [5, 30], [14, 12]]) add({ type: 'endOfOver', summary: chaseState({ runs: 149 - n, balls: 120 - b }) });
+  add({ type: 'welcome', summary: state({ target: null }) }, { late: true });
+  for (const t of ['Victoria women won. ACT 9 for 1, Victoria women 10 for 0', 'Match tied']) add({ type: 'result', text: 'Result: ' + t + '.', summary: state({ resultText: t }) });
+  for (const ev of [{ type: 'secondInnings', summary: state() }, { type: 'notStarted', summary: state() }, { type: 'wicket', fell: 2, summary: state() }, { type: 'wicket', fell: 3, summary: state() },
+    { type: 'milestone', milestone: 50, summary: state() }, { type: 'milestone', milestone: 100, summary: state() }]) add(ev);
+  used.delete('|');
+  const file = k => k.replace('r/', 'russo/').replace('b/', 'bruce/') + '.mp3';
+  const missing = [...used].filter(k => !fs.existsSync(dir + file(k)));
+  check('every phrase has a recording (' + used.size + ' checked)', used.size > 480 && !missing.length, missing.join());
+  const onDisk = ['russo', 'bruce'].flatMap(d => fs.readdirSync(dir + d).map(f => d + '/' + f));
+  const spare = onDisk.filter(f => ![...used].some(k => file(k) === f));
+  check('no unused recordings', !spare.length, spare.join());
 }
 
-console.log('Scotty voice: player sequencing and fallback');
+console.log('Commentary pair: player and fallback');
 {
-  const played = [];
-  const buffers = {};
-  for (let i = 0; i < 46; i++) buffers['k' + i] = { duration: 0.5 };
-  buffers['wicket'] = { duration: 0.7 };
-  buffers['n40'] = { duration: 0.6 };
-  buffers['for'] = { duration: 0.6 };
-  buffers['n3'] = { duration: 0.5 };
   const fakeCtx = {
-    currentTime: 0, destination: {},
+    currentTime: 0, destination: {}, played: 0,
     createGain() { return { gain: { value: 1 }, connect() {} }; },
+    decodeAudioData(data, ok) { ok({ duration: 0.5 }); },
     createBufferSource() {
       return { buffer: null, playbackRate: { value: 1 }, connect() {},
-        start() { played.push('clip'); const s = this; setTimeout(() => s.onended && s.onended(), 1); },
-        stop() { played.push('stopped'); } };
+        start() { fakeCtx.played++; const s = this; setTimeout(() => s.onended && s.onended(), 1); }, stop() {} };
     }
   };
-  const ttsLog = [];
-  const tts = { speak(t, onend) { ttsLog.push(t); setTimeout(onend, 1); }, cancel() { ttsLog.push('cancel'); } };
-  const player = new Scotty.ScottyPlayer({ audio: { ctx: () => fakeCtx, buffers }, tts, rate: () => 1 });
-  check('player ready with 46 buffers', player.ready());
-  let done = false;
-  player.play({ text: 'Wicket. Roles out for 20. ACT 40 for 3, 6.2 overs.', segments: [
-    { clips: ['wicket'] }, { tts: 'Roles out for 20.' }, { tts: 'ACT' },
-    { clips: ['n40', 'for', 'n3'] }, { tts: '6.2 overs.' }
-  ] }, () => { done = true; });
+  const make = (fetchClip, waitMs) => {
+    const log = [];
+    const tts = { speak(t, onend) { log.push(t); setTimeout(onend, 1); }, cancel() {} };
+    return { log, player: new Pair.PairPlayer({ ctx: () => fakeCtx, fetchClip, tts, waitMs }) };
+  };
+  const item = { text: 'Whole line.', segments: [{ clips: ['r/wicket', '|', 'r/40', 'r/for-3'] }, { tts: 'Roles out for 20.' }] };
+  const good = make(() => Promise.resolve({})), lost = make(k => k === 'r/40' ? Promise.reject(new Error('404')) : Promise.resolve({}));
+  const slow = make(() => new Promise(() => {}), 20), cut = make(() => Promise.resolve({}));
+  const ends = [];
+  good.player.play(item, () => ends.push('good'));
+  lost.player.play(item, () => ends.push('lost'));
+  slow.player.play(item, () => ends.push('slow'));
+  cut.player.play(item, () => ends.push('cut'));
+  cut.player.cancel();
   setTimeout(() => {
-    check('segments played in order to completion', done && ttsLog.join('|') === 'Roles out for 20.|ACT|6.2 overs.', ttsLog.join('|'));
-    check('clips scheduled', played.filter(x => x === 'clip').length === 4);
-    // cancel mid-play
-    const p2 = new Scotty.ScottyPlayer({ audio: { ctx: () => fakeCtx, buffers }, tts, rate: () => 1 });
-    let done2 = false;
-    p2.play({ text: 'x', segments: [{ clips: ['wicket'] }, { tts: 'never heard' }] }, () => { done2 = true; });
-    p2.cancel();
-    setTimeout(() => {
-      check('cancel stops clips and blocks later segments', !done2 && !ttsLog.includes('never heard'));
-      // fallback when clips missing
-      const p3 = new Scotty.ScottyPlayer({ audio: { ctx: () => fakeCtx, buffers: {} }, tts, rate: () => 1 });
-      check('not ready without clips', !p3.ready());
-      let done3 = false;
-      p3.play({ text: 'Full TTS fallback line.', segments: [{ clips: ['wicket'] }] }, () => { done3 = true; });
-      setTimeout(() => {
-        check('falls back to full TTS text', done3 && ttsLog.includes('Full TTS fallback line.'));
-        finishTests();
-      }, 10);
-    }, 10);
-  }, 30);
+    check('recordings play, then the name', ends.includes('good') && good.log.join('|') === 'Roles out for 20.' && fakeCtx.played === 3, good.log.join('|') + ' ' + fakeCtx.played);
+    check('a missing recording: phone voice reads the whole line', ends.includes('lost') && lost.log.join('|') === 'Whole line.');
+    check('a slow connection: phone voice reads the whole line', ends.includes('slow') && slow.log.join('|') === 'Whole line.');
+    check('Stop while loading: nothing is spoken', !ends.includes('cut') && !cut.log.length);
+    finishTests();
+  }, 80);
 }
 
 console.log('Filler deck');

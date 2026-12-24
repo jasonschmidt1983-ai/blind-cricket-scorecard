@@ -29,11 +29,10 @@ listen view — this is what the ground/tent QR codes will point to.
   feed summaries into structured events + announcements;
   `SpeechQueue` guarantees speech never overlaps and the score always
   cuts filler off.
-- `voice.js` — Scotty's recorded clips (copied from the scorecard
-  repo; ElevenLabs, non-commercial use).
-- `scotty-voice.js` — Scotty segment builder + player: assembles
-  announcements from clips where the clip set allows and falls back to
-  device speech (en-AU) for the rest.
+- `pair-voice.js`: Russo and Bruce. Turns an event into recorded phrases
+  and plays them. The phone voice covers the rest.
+- `voice/russo`, `voice/bruce`: one MP3 per phrase, 3.7 MB in all. The page
+  fetches only the ones a line needs.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
 - `scorecard.js` — draws the ball, ring and the batting and bowling tables.
 - `img/ball.webp` — 3D ball rendered in Blender. Plain, no holes: check against a real one.
@@ -88,66 +87,48 @@ Still to do:
    in-play scores.
 2. Print QR codes per game pointing at `?game=<full game id>`.
 
-## Voice: Scotty
+## Voices: Russo and Bruce
 
-One voice per line. **Scotty** (the recorded voice from the scorecard)
-says every call and score total in one go. The device voice (Australian
-English) never cuts into the middle of a score. It reads separate lines
-for the words Scotty has no clips for. After the opening music Scotty
-says who is batting, the score and the runs needed. A voice selector on the page
-switches between Scotty and device-only. The speaking speed slider
-drives both.
+**Russo** calls the ball and gives the score. **Bruce** adds a short comment
+and the runs needed. Example:
 
-**What Scotty says** (46 clips in `voice.js`, 23 in `voice-more.js`):
+> Russo: "Four!" Bruce: "Beauty! They'll take that." Russo: "44, for 2."
 
-- Event calls, every score total from 0 to 999, and completed overs.
-- The six state teams, who is batting, runs needed and required rate.
-- Second innings, results, tied matches and "no score yet".
+- Bruce only says what the score proves. PlayHQ doesn't say how a shot was
+  played, so he never describes one.
+- **Sound settings, Voice**: the pair, the pair without comments, or the phone
+  voice only. Saved on the device. The speaking speed slider changes them all.
+- **The phone voice says, as its own line at the end:** who is out, who made
+  fifty or a hundred, and numbers not yet recorded (chases over 100 runs or
+  60 balls, targets over 100).
+- **The phone voice reads the whole line for:** scores over 260, unusual
+  results (forfeit, super over, rain-adjusted), teams with no recording, and
+  any line whose recordings don't arrive within 2.5 seconds.
+- **On screen only:** part overs, the required rate, and the batter's score at
+  the end of an over.
 
-`voice-more.js` is used by listen mode only. It was made on 24 December 2026
-with ElevenLabs, voice "Scotty - Newsreader from Australia", on the free plan:
-non-commercial use, credit required (the credit is in Sound settings).
+Made on 24 December 2026 with ElevenLabs, model `eleven_v4`, on the free plan:
+non-commercial use, credit required (the credit is in Sound settings). Voices:
+"Russo - Dramatic Australian TV" and "Aussie Bruce". No player names were sent.
 
-**What the device voice says, as its own line:** player names ("Roles out
-for 20"), unusual results (forfeit, super over, rain-adjusted), teams with no
-recording, and filler content.
+**Still to record:** Bruce's "need 101" to "need 260" and "from 61 balls" to
+"from 120 balls". Add the files, then raise `MAX_NEED` and `MAX_BALLS`.
 
-**Shown on screen only:** part overs, such as "6.3 overs".
-
-Example wicket announcement:
-`[Scotty: "wicket, 40 for 3"] {device: "Roles out for 20."}`
-
-If any recording a line needs is missing, the device voice reads that whole
-line. If fewer than 40 clips load, it reads everything.
-
-**Extra clips to record for a pure-Scotty experience** (same voice,
-one word or short phrase each; full list with keys in
-`scotty-voice.js` → `CLIPS_TO_RECORD`):
-
-1. Team names: ACT, New South Wales, Victoria, Queensland, South
-   Australia, Western Australia, Tasmania, Northern Territory.
-2. `point` (for 6.3 overs and required rates), `over` (singular).
-3. Chase words: `need`, `from`, `balls`, `required rate`.
-4. Wicket/batter words: `out for`, `not out` (batter names still
-   need device voice, or per-player name clips for each squad).
-5. Result words: `finished on`, `to win`, `won by`, `runs`, `wickets`.
-6. Lines: `Now listening to`, `versus`, `Second innings under way`,
-   `Score feed reconnected`, `Waiting for score update`.
-7. Filler stings: `Trivia time`, `Score recap`.
+The scorer app still uses Scotty (`voice.js` in the main folder). Nothing in
+listen mode changes it.
 
 ## Music: "Summer of Cricket"
 
 `music.js` plays a short sting before the voice for a four, six, wicket and
 end of over, an opening when listening starts, and the title for fifties,
 hundreds and results. Ordinary runs have no music. In the default setting a quiet bed
-carries on under Scotty. It always fades out for the phone voice.
+carries on under the commentators. It always fades out for the phone voice.
 
 - **Sound settings, Music**: TV sound, stings only, or no music. Saved on the device.
 - Repeat, and a second tap on Listen for the same game, go straight to the score.
 - If the music hasn't loaded or the phone blocks it, the voice speaks at once.
 - The opening delays the first word by about 4.4 seconds, a four by 1.5, a six
   by 3.3, a wicket by 2.2 and the end of an over by 0.9. "No music" removes this.
-- Scotty's clips are evened out in loudness and trimmed as they play. `voice.js` is unchanged.
 
 **Opening (`start.mp3`):** a 5-second cut from a track supplied by the project
 owner, who confirms it can be used. The source and licence are not recorded

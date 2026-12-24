@@ -2,7 +2,7 @@
  * music.js: "Summer of Cricket", the TV-style music for listen mode.
  *
  * Each score event has a cue: a short sting that plays BEFORE the voice.
- * In 'full' mode a quiet music bed then carries on under Scotty. It always
+ * In 'full' mode a quiet music bed then carries on under the commentators. It always
  * fades out for the phone voice, whose loudness the page can't control.
  * If anything fails to load or audio is blocked, the voice speaks at once.
  *
@@ -91,7 +91,7 @@
     g.setTargetAtTime(to, t, secs / 3);
   };
 
-  // Called as each part of an announcement starts: 'clips' (Scotty) or 'tts' (phone voice).
+  // Called as each part of an announcement starts: 'clips' (Russo and Bruce) or 'tts' (phone voice).
   Music.prototype.under = function (kind) {
     this._fade(kind === 'clips' && this.mode() === 'full' ? UNDER_VOICE : 0, 0.3);
   };
@@ -104,7 +104,7 @@
     this._now = null;
   };
 
-  // Puts the sting in front of another player. Same play/cancel as ScottyPlayer.
+  // Puts the sting in front of another player. Same play/cancel as PairPlayer.
   function CuedPlayer(voice, music) {
     this.voice = voice;
     this.music = music;
