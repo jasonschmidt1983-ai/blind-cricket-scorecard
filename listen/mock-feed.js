@@ -50,6 +50,8 @@
     {
       id: 'act-nsw', homeTeam: 'ACT', awayTeam: 'NSW', ground: 'Ground 1',
       oversPerInnings: 20,
+      // Full card: batter scores are worked out from r and b, so it always adds up.
+      openers: ['Roles', 'Kent'], bowlers: { NSW: ['Avery', 'Blake', 'Casey', 'Drew', 'Ellis'], ACT: ['Finley', 'Gray', 'Harper', 'Indy', 'Jules'] },
       script: [
         { r: 2, b: 1, s: { name: 'Roles', runs: 2 } },
         { r: 4, b: 1, s: { name: 'Roles', runs: 6 } },
@@ -88,7 +90,7 @@
         { r: 2, b: 5, s: { name: 'Fuller', runs: 2 } },               // over 20: 148/8
         { breakInnings: true },
         { gap: true },
-        { startChase: true, s: { name: 'Smith', runs: 0 } },
+        { startChase: true, s: { name: 'Smith', runs: 0 }, ns: { name: 'Lane', runs: 0 } },
         { r: 5, b: 6, s: { name: 'Smith', runs: 5 } },                // NSW over 1: 5/0
         { r: 8, b: 6, s: { name: 'Smith', runs: 11 } },               // 13/0
         { r: 0, b: 1, w: { out: 'Smith', score: 11 }, s: { name: 'Jones', runs: 0 } },
@@ -204,6 +206,44 @@
     start: { runs: 87, wickets: 3, balls: 68, battingFirst: 'QLD', inningsNumber: 2, target: 151, innings: EXAMPLE }
   });
 
+  function newInnings(g, team, other, names) {
+    return {
+      team: team, bowlingTeam: other, runs: 0, wickets: 0, balls: 0, fow: [], extras: { total: 0 },
+      batting: names.map(function (n) { return bat(n, 'NOT_OUT', 0, 0, 0, 0); }),
+      bowling: [], _bowlers: g.bowlers[other]
+    };
+  }
+
+  // One scripted update on the card. Returns the event with scores that match it.
+  function score(c, ev) {
+    var inNow = function () { return c.batting.filter(function (b) { return b.status === 'NOT_OUT'; }); };
+    var name = c._bowlers[Math.floor(c.balls / 6) % c._bowlers.length], r = ev.r || 0, b = ev.b || 0, out = null;
+    var bowler = c.bowling.filter(function (x) { return x.name === name; })[0];
+    if (!bowler) c.bowling.push(bowler = { name: name, balls: 0, runs: 0, wickets: 0 });
+    c.runs += r; c.balls += b;
+    bowler.runs += r; bowler.balls += b;
+    bowler.overs = Math.floor(bowler.balls / 6) + (bowler.balls % 6 ? '.' + bowler.balls % 6 : '');
+    if (ev.w) {
+      out = inNow().filter(function (x) { return x.name === ev.w.out; })[0];
+      out.status = 'OUT'; out.balls += b;
+      c.wickets++; bowler.wickets++; c.fow.push({ runs: c.runs });
+      c.batting.push(bat(ev.s.name, 'NOT_OUT', 0, 0, 0, 0));
+    }
+    var on = inNow().filter(function (x) { return x.name === ev.s.name; })[0];
+    var off = inNow().filter(function (x) { return x !== on; })[0];
+    if (!ev.w) {
+      var share = b > 2 ? Math.floor(r * 0.3) : 0, faced = b > 2 ? Math.floor(b / 2) : 0;
+      on.runs += r - share; on.balls += b - faced;
+      off.runs += share; off.balls += faced;
+      if (r - share >= 6 && b < 3) on.sixes++;
+      else if (r - share >= 4) on.fours++;
+    }
+    return {
+      w: out && { out: out.name, score: out.runs },
+      s: { name: on.name, runs: on.runs }, ns: { name: off.name, runs: off.runs }
+    };
+  }
+
   function freshState(g) {
     var st = g.start || {};
     var battingFirst = st.battingFirst || g.homeTeam;
@@ -218,7 +258,7 @@
       runs: st.runs || 0, wickets: st.wickets || 0, balls: st.balls || 0,
       striker: st.striker || { name: '', runs: 0 },
       nonStriker: st.nonStriker || { name: '', runs: 0 },
-      lastOut: null, target: st.target || null, inningsSummary: null, innings: st.innings || null,
+      lastOut: null, target: st.target || null, inningsSummary: null, innings: st.innings || (g.bowlers ? [newInnings(g, battingFirst, g.awayTeam, g.openers)] : null),
       resultText: st.resultText || null,
       firstInningsRuns: null,
       _idx: 0, _available: true
@@ -247,7 +287,8 @@
       st.inningsNumber = 2; st.status = 'in_progress';
       st.runs = 0; st.wickets = 0; st.balls = 0;
       st.striker = ev.s || { name: '', runs: 0 };
-      st.nonStriker = { name: '', runs: 0 };
+      st.nonStriker = ev.ns || { name: '', runs: 0 };
+      if (g.bowlers) st.innings.push(newInnings(g, st.battingTeam, st.bowlingTeam, [ev.s.name, ev.ns.name]));
       return;
     }
     if (ev.result) {
@@ -255,6 +296,7 @@
       st.resultText = ev.result;
       return;
     }
+    if (g.bowlers) { var on = score(st.innings[st.inningsNumber - 1], ev); ev = { r: ev.r, b: ev.b, w: on.w, s: on.s, ns: on.ns }; }
     st.runs += ev.r || 0;
     st.balls += ev.b || 0;
     if (ev.w) { st.wickets += 1; st.lastOut = ev.w; }
@@ -267,6 +309,7 @@
     Object.keys(st).forEach(function (k) { if (k[0] !== '_') copy[k] = st[k]; });
     copy.striker = { name: st.striker.name, runs: st.striker.runs };
     copy.nonStriker = { name: st.nonStriker.name, runs: st.nonStriker.runs };
+    if (st.innings) copy.innings = JSON.parse(JSON.stringify(st.innings));
     copy.lastOut = st.lastOut ? { name: st.lastOut.out, runs: st.lastOut.score } : null;
     return copy;
   }

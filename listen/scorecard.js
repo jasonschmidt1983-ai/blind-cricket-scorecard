@@ -95,6 +95,7 @@
     h += '<p>' + overs(s.balls) + ' of ' + overs(all) + ' overs' +
       (s.status === 'innings_break' ? '' : n ? ', chasing ' + s.target + ' to beat ' + esc(s.bowlingTeam) : s.inningsNumber === 2 ? ', batting second against ' + esc(s.bowlingTeam) : ', batting first against ' + esc(s.bowlingTeam)) + '</p>';
     if (fell.length) h += '<p>' + (fell.length === 1 ? 'Wicket fell at ' : 'Wickets fell at ') + andList(fell) + '</p>';
+    if (c && c.batting && c.batting.length) h += '<a class="jump" href="#fullCard">See full scorecard</a>';
     h += '</div>';
 
     var inNow = c && c.batting ? c.batting.filter(function (b) { return b.status === 'NOT_OUT'; }) : [];
@@ -148,12 +149,12 @@
   // The innings being played comes first. A finished game reads in order.
   function card(s) {
     var list = (s.innings || []).filter(function (i) { return i.batting && i.batting.length; });
-    if (!list.length) return '';
+    if (!list.length) return s.status === 'not_started' ? '<h2>Full scorecard</h2><p>Batting and bowling appear here once the game starts.</p>' : '';
     var live = s.status !== 'completed', now = current(s);
     if (live) list = list.slice().sort(function (a, b) { return (b === now) - (a === now); });
-    return list.map(function (i) {
-      return '<details' + (!live || i === now ? ' open' : '') + '><summary><h3>' + esc(i.team) + ' innings</h3> <span>' + i.runs + ' for ' + i.wickets +
-        '</span></summary>' + batting(i, live && s.status === 'in_progress' && i === now) + bowling(i) + '</details>';
+    return '<h2 id="fullCard" tabindex="-1">Full scorecard</h2>' + list.map(function (i) {
+      return '<details open><summary><h3>' + esc(i.team) + ' innings</h3> <span>' + i.runs + ' for ' + i.wickets +
+        '</span></summary><div class="cols"><div>' + batting(i, live && s.status === 'in_progress' && i === now) + '</div><div>' + bowling(i) + '</div></div></details>';
     }).join('');
   }
 

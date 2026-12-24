@@ -11,7 +11,7 @@ Pick a game, tap **Listen**, and the simulated match is read aloud:
 short score lines for runs, fuller calls for wickets, milestones, end
 of over, innings break and result. **Just the scores** is ticked by
 default. Untick it to hear the filler rotation (trivia, jokes, score
-recaps, fake ads) in quiet gaps. The game page also shows the full scorecard. **Display** sets the colours
+recaps, fake ads) in quiet gaps. The game page also shows the full scorecard. **Settings**, top right, holds picture and sound. Picture sets the colours
 (team, dark, high contrast) and text size. **Big board** enlarges the
 text and keeps the screen awake.
 
@@ -96,7 +96,7 @@ and the runs needed. Example:
 
 - Bruce only says what the score proves. PlayHQ doesn't say how a shot was
   played, so he never describes one.
-- **Sound settings, Voice**: the pair, the pair without comments, or the phone
+- **Settings, Sound, Voice**: the pair, the pair without comments, or the phone
   voice only. Saved on the device. The speaking speed slider changes them all.
 - **The phone voice says, as its own line at the end:** who is out, who made
   fifty or a hundred, and numbers not yet recorded (chases over 100 runs or
@@ -108,7 +108,7 @@ and the runs needed. Example:
   the end of an over.
 
 Made on 24 December 2026 with ElevenLabs, model `eleven_v4`, on the free plan:
-non-commercial use, credit required (the credit is in Sound settings). Voices:
+non-commercial use, credit required (the credit is in Settings). Voices:
 "Russo - Dramatic Australian TV" and "Aussie Bruce". No player names were sent.
 
 **Still to record:** Bruce's "need 101" to "need 260" and "from 61 balls" to
@@ -124,7 +124,7 @@ end of over, an opening when listening starts, and the title for fifties,
 hundreds and results. Ordinary runs have no music. In the default setting a quiet bed
 carries on under the commentators. It always fades out for the phone voice.
 
-- **Sound settings, Music**: TV sound, stings only, or no music. Saved on the device.
+- **Settings, Sound, Music**: TV sound, stings only, or no music. Saved on the device.
 - Repeat, and a second tap on Listen for the same game, go straight to the score.
 - If the music hasn't loaded or the phone blocks it, the voice speaks at once.
 - The opening delays the first word by about 4.4 seconds, a four by 1.5, a six
