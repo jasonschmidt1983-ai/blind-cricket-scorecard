@@ -79,9 +79,9 @@
     var s = ev.summary;
     switch (ev.type) {
       case 'welcome':
-        return [{ tts: ['Now listening to ' + s.homeTeam + ' versus ' + s.awayTeam + '.',
-          s.battingTeam + ' batting.', chasePhrase(s)].filter(Boolean).join(' ') },
-          { clips: scoreClips(s) }];
+        // Scotty first: the phone voice straight after the music sounded wrong.
+        // The listener chose this game a moment ago, so its name isn't repeated.
+        return plan(scoreClips(s), [s.battingTeam + ' batting.', chasePhrase(s)]);
       case 'four':
         return plan(['c4'].concat(scoreClips(s)), []);
       case 'six':

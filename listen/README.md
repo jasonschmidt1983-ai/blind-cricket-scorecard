@@ -93,7 +93,8 @@ Still to do:
 One voice per line. **Scotty** (the recorded voice from the scorecard)
 says every call and score total in one go. The device voice (Australian
 English) never cuts into the middle of a score. It reads separate lines
-for the words Scotty has no clips for. A voice selector on the page
+for the words Scotty has no clips for. After the opening music Scotty
+gives the score first, then the device voice says who is batting. A voice selector on the page
 switches between Scotty and device-only. The speaking speed slider
 drives both.
 
