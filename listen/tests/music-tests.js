@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const TV = require('../music.js');
-const Scotty = require('../scotty-voice.js');
+const Pair = require('../pair-voice.js');
 let passed = 0, failed = 0;
 function check(name, ok, extra) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok || !extra ? '' : ': ' + extra)); ok ? passed++ : failed++; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -54,11 +54,11 @@ function setup(mode, state) {
   check('stings only: no bed is started', stings.starts() === 1);
   over.music.under('clips');
   const g = over.ctx.log.find(l => l[0] === 'gain')[1].gain;
-  check('music drops well under Scotty', g.value > 0 && g.value < 0.2, String(g.value));
+  check('music drops well under the voices', g.value > 0 && g.value < 0.2, String(g.value));
   over.music.under('tts');
   check('music is silent under the phone voice', g.value === 0);
   stings.music.under('clips');
-  check('stings only: silent under Scotty too', stings.ctx.log.find(l => l[0] === 'gain')[1].gain.value === 0);
+  check('stings only: silent under the voices too', stings.ctx.log.find(l => l[0] === 'gain')[1].gain.value === 0);
   setTimeout(() => cut.player.cancel(), 100);
   await sleep(1100);
   check('voice comes in after the sting and finishes', over.spoken[0] === 'over' && ended === 4, String(ended));
@@ -67,10 +67,10 @@ function setup(mode, state) {
   check('Stop during a sting: nothing is spoken later', !cut.spoken.includes('never') && cut.ctx.log.some(l => l[0] === 'stop'));
   check('a cancelled call never speaks over the next one', twice.spoken.filter(x => x !== 'cancel').join() === 'new');
 
-  const first = Scotty.segmentsForEvent({ type: 'welcome', summary: { homeTeam: 'ACT', awayTeam: 'QLD', battingTeam: 'QLD', runs: 87, wickets: 3, balls: 68, overs: '11.2', inningsNumber: 2, target: 151, oversPerInnings: 20 } });
-  check('Scotty reads the whole first line after the opening', first.length === 1 && first[0].clips.slice(0, 2).join() === 'team-qld,batting', JSON.stringify(first));
+  const first = Pair.segmentsForEvent({ type: 'welcome', summary: { homeTeam: 'ACT', awayTeam: 'QLD', battingTeam: 'QLD', runs: 87, wickets: 3, balls: 68, overs: '11.2', inningsNumber: 2, target: 151, oversPerInnings: 20 } });
+  check('Russo and Bruce read the whole first line after the opening', first.length === 1 && first[0].clips.slice(0, 4).join() === 'r/queensland,r/batting,r/87,r/for-3', JSON.stringify(first));
 
-  const p = new Scotty.ScottyPlayer({ audio: { ctx: () => null, buffers: {} }, tts: {} });
+  const p = new Pair.PairPlayer({ ctx: () => null, fetchClip: null, tts: {} });
   const tone = (amp) => { const d = new Float32Array(24000); for (let i = 4800; i < 19200; i++) d[i] = amp * Math.sin(i / 5); return { duration: 1, sampleRate: 24000, getChannelData: () => d }; };
   const loud = p._level('a', tone(0.6)), soft = p._level('b', tone(0.15));
   check('loud and soft clips come out equal', Math.abs(loud.gain * 0.6 - soft.gain * 0.15) < 0.005);

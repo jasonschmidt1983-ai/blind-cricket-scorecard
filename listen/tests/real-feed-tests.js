@@ -5,7 +5,7 @@
 const assert = require('assert');
 const Real = require('../real-feed.js');
 const Engine = require('../listen-engine.js');
-const Scotty = require('../scotty-voice.js');
+const Pair = require('../pair-voice.js');
 const Card = require('../scorecard.js');
 const Mock = require('../mock-feed.js');
 
@@ -129,14 +129,14 @@ const raw = (status, periods, oa = null, ov = null) => ({
       const c = await through(raw('IN_PROGRESS', [inns(1, 'a', 182, 6, 20), inns(2, 'v', 20, 0, 2, 9.2)]));
       assert.equal(b.target, null); assert.equal(c.target, null);
       const evs = [Engine.diffEvent(null, b), Engine.diffEvent(b, c)];
-      assert.ok(!/null|need/.test(JSON.stringify(evs.map((e) => [e.text, Scotty.segmentsForEvent(e)]))));
+      assert.ok(!/null|need/.test(JSON.stringify(evs.map((e) => [e.text, Pair.segmentsForEvent(e)]))));
       assert.match((await through(raw('FINAL', [], 'WON_BY_DLS_TARGET', 'LOST_BY_DLS_TARGET'))).resultText, /^ACT won on the rain-adjusted target/);
     },
     async 'several wickets between updates'() {
       const a = await through(raw('IN_PROGRESS', [inns(1, 'a', 40, 2, 6.1)])), b = await through(raw('IN_PROGRESS', [inns(1, 'a', 55, 5, 9.2)]));
       const ev = Engine.diffEvent(a, b);
       assert.equal(ev.text, 'Wicket. 3 wickets since the last update. ACT 55 for 5, 9.2 overs.');
-      assert.equal(Scotty.segmentsForEvent(ev)[0].clips.join(' '), 'wicket n3 wickets | n50 n5 for n5');
+      assert.equal(Pair.segmentsForEvent(ev, { talk: false })[0].clips.join(' '), 'r/three-wickets | r/55 r/for-5');
     },
     async 'abandoned, tied and undecided games'() {
       assert.equal((await through(raw('ABANDONED', [], 'ABANDONED', 'ABANDONED'))).resultText, 'Match abandoned');
