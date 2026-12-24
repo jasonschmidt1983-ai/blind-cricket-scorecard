@@ -54,13 +54,31 @@
     return s.battingTeam + ' need ' + need + ' from ' + ballsLeft + ' balls, required rate ' + rrr + '.';
   }
 
+  var TEAMS = { 'act': 'team-act', 'nsw': 'team-nsw', 'new south wales': 'team-nsw', 'vic': 'team-vic',
+    'victoria': 'team-vic', 'qld': 'team-qld', 'queensland': 'team-qld', 'sa': 'team-sa', 'south australia': 'team-sa',
+    'wa': 'team-wa', 'western australia': 'team-wa' };
+
+  // Clips for a team name, or null if Scotty has no recording of it.
+  function teamClips(name) {
+    var n = String(name || '').toLowerCase(), base = n.replace(/ women$/, '');
+    return TEAMS[base] ? [TEAMS[base]].concat(base !== n ? ['women'] : []) : null;
+  }
+
   // One voice per line: the whole score call is Scotty, "148 for 8", plus
-  // "20 overs" at the end of an over. Part overs have no "point" clip and
-  // "1 over" has no singular clip, so both are left out, not handed to TTS.
+  // "20 overs" at the end of an over. Part overs are shown on screen only.
   function scoreClips(s) {
     var clips = numClips(s.runs).concat(['for'], numClips(s.wickets));
-    if (s.balls > 6 && s.balls % 6 === 0) clips = clips.concat(numClips(s.balls / 6), ['overs']);
+    if (s.balls === 6) clips = clips.concat(['n1', 'over']);
+    else if (s.balls && s.balls % 6 === 0) clips = clips.concat(numClips(s.balls / 6), ['overs']);
     return clips;
+  }
+
+  // "need 64 from 52 balls, required rate 7 point 3 8". Same sums as chasePhrase.
+  function chaseClips(s) {
+    var m = /need (\d+) from (\d+) balls, required rate (\d+)\.(\d)(\d)/.exec(chasePhrase(s));
+    if (!m) return [];
+    return ['|', 'need'].concat(numClips(+m[1]), ['from'], numClips(+m[2]), [+m[2] === 1 ? 'ball' : 'balls', '|', 'required-rate'],
+      numClips(+m[3]), ['point', 'n' + m[4], 'n' + m[5]]);
   }
 
   // Scotty first, then at most one device-voice line for words he lacks.
@@ -73,15 +91,31 @@
     return s.striker && s.striker.name ? s.striker.name + ' ' + s.striker.runs + ' not out.' : '';
   }
 
+  // "Queensland won. ACT 87 for 3, Queensland 88 for 4", or null if any
+  // part of it uses words Scotty has not recorded.
+  function resultClips(text) {
+    var parts = String(text || '').split('. '), won = /^(.+) won$/.exec(parts[0]);
+    var clips = parts[0] === 'Match tied' ? ['tied'] : won && teamClips(won[1]) ? teamClips(won[1]).concat('won') : null;
+    if (!clips || parts.length > 2) return null;
+    var scores = parts[1] ? parts[1].split(', ') : [];
+    for (var i = 0; i < scores.length; i++) {
+      var m = /^(.+) (\d+) for (\d+)$/.exec(scores[i]);
+      if (!m || !teamClips(m[1])) return null;
+      clips = clips.concat('|', teamClips(m[1]), numClips(+m[2]), 'for', numClips(+m[3]));
+    }
+    return clips;
+  }
+
   // Build the segment plan for a diff event from listen-engine.js.
+  // '|' in a clip list is a short pause between phrases.
   function segmentsForEvent(ev) {
     if (!ev) return null;
-    var s = ev.summary;
+    var s = ev.summary, team = teamClips(s.battingTeam), clips;
     switch (ev.type) {
       case 'welcome':
-        // Scotty first: the phone voice straight after the music sounded wrong.
         // The listener chose this game a moment ago, so its name isn't repeated.
-        return plan(scoreClips(s), [s.battingTeam + ' batting.', chasePhrase(s)]);
+        return plan((team ? team.concat('batting', '|') : []).concat(scoreClips(s), chaseClips(s)),
+          [team ? '' : s.battingTeam + ' batting.']);
       case 'four':
         return plan(['c4'].concat(scoreClips(s)), []);
       case 'six':
@@ -89,22 +123,32 @@
       case 'score':
         return plan(scoreClips(s), []);
       case 'wicket':
-        return plan(['wicket'].concat(ev.endOfOver ? ['overdone'] : [], scoreClips(s)),
-          [ev.fell > 1 ? ev.fell + ' wickets since the last update.' : s.lastOut ? s.lastOut.name + ' out for ' + s.lastOut.runs + '.' : '',
-            ev.endOfOver ? strikerLine(s) : '', ev.endOfOver ? chasePhrase(s) : '']);
+        return plan(['wicket'].concat(ev.fell > 1 ? numClips(ev.fell).concat('wickets', '|') : [], ev.endOfOver ? ['overdone'] : [],
+          scoreClips(s), ev.endOfOver ? chaseClips(s) : []),
+          [ev.fell === 1 && s.lastOut ? s.lastOut.name + ' out for ' + s.lastOut.runs + '.' : '', ev.endOfOver ? strikerLine(s) : '']);
       case 'milestone':
-        return plan([ev.milestone === 100 ? 'hundredup' : 'fiftyup'].concat(scoreClips(s)),
-          [strikerLine(s), ev.endOfOver ? chasePhrase(s) : '']);
+        return plan([ev.milestone === 100 ? 'hundredup' : 'fiftyup'].concat(scoreClips(s), ev.endOfOver ? chaseClips(s) : []),
+          [strikerLine(s)]);
       case 'endOfOver':
         return plan((ev.boundary === 6 ? ['c6'] : ev.boundary === 4 ? ['c4'] : [])
-          .concat(['overdone'], scoreClips(s)), [strikerLine(s), chasePhrase(s)]);
+          .concat(['overdone'], scoreClips(s), chaseClips(s)), [strikerLine(s)]);
       case 'break':
-        return plan(['inningsover'].concat(scoreClips(s)), [s.target ? s.bowlingTeam + ' need ' + s.target + ' to win.' : '']);
+        clips = ['inningsover'].concat(scoreClips(s));
+        team = teamClips(s.bowlingTeam);
+        if (s.target && team) return plan(clips.concat('|', team, 'need', numClips(s.target), 'to-win'), []);
+        return plan(clips, [s.target ? s.bowlingTeam + ' need ' + s.target + ' to win.' : '']);
       case 'secondInnings':
-        return [{ tts: 'Second innings under way. ' + s.battingTeam + (s.target ? ' need ' + s.target + ' to win.' : ' batting.') }];
-      default:
-        return [{ tts: ev.text }];
+        if (!team) break;
+        return plan(['second-innings', '|'].concat(team, s.target ? ['need'].concat(numClips(s.target), 'to-win') : ['batting']), []);
+      case 'result':
+        clips = resultClips(s.resultText);
+        if (clips && ev.text === 'Result: ' + s.resultText + '.') return plan(clips, []);
+        break;
+      case 'notStarted':
+        if (!teamClips(s.homeTeam) || !teamClips(s.awayTeam)) break;
+        return plan(teamClips(s.homeTeam).concat('versus', teamClips(s.awayTeam), '|', 'no-score'), []);
     }
+    return [{ tts: ev.text }];
   }
 
   /*
@@ -137,7 +181,12 @@
     var token = ++this._token;
     var self = this;
     this.onText(item.text);
-    var segments = (item.segments && this.ready()) ? item.segments : [{ tts: item.text }];
+    // If any clip is missing, the phone voice reads the whole line, so no word is dropped.
+    var buffers = this.audio && this.audio.buffers;
+    var whole = item.segments && this.ready() && item.segments.every(function (seg) {
+      return !seg.clips || seg.clips.every(function (k) { return k === '|' || buffers[k]; });
+    });
+    var segments = whole ? item.segments : [{ tts: item.text }];
     this._playSegments(segments, 0, token, onend);
   };
 
@@ -198,6 +247,7 @@
     var last = null;
     var self = this;
     keys.forEach(function (k) {
+      if (k === '|') { t += 0.2; return; }
       var buf = self.audio.buffers[k];
       if (!buf) return;
       var src = ctx.createBufferSource();
@@ -244,30 +294,12 @@
 
   // Clips that would let every announcement be pure Scotty.
   var CLIPS_TO_RECORD = [
-    { key: 'team-act', say: 'ACT', why: 'team name at the start of every score line' },
-    { key: 'team-nsw', say: 'New South Wales', why: 'team name' },
-    { key: 'team-vic', say: 'Victoria', why: 'team name' },
-    { key: 'team-qld', say: 'Queensland', why: 'team name' },
-    { key: 'team-sa', say: 'South Australia', why: 'team name' },
-    { key: 'team-wa', say: 'Western Australia', why: 'team name' },
     { key: 'team-tas', say: 'Tasmania', why: 'team name' },
     { key: 'team-nt', say: 'Northern Territory', why: 'team name' },
-    { key: 'point', say: 'point', why: 'overs like 6.3 and required rates like 6.88' },
-    { key: 'over', say: 'over', why: 'singular, for "1 over"' },
-    { key: 'need', say: 'need', why: 'chase lines: "need 55 from 48 balls"' },
-    { key: 'from', say: 'from', why: 'chase lines' },
-    { key: 'balls', say: 'balls', why: 'chase lines' },
-    { key: 'required-rate', say: 'required rate', why: 'chase lines' },
     { key: 'out-for', say: 'out for', why: 'wicket lines: "Roles out for 20" (names still need TTS or per-player clips)' },
     { key: 'not-out', say: 'not out', why: 'batter scores at end of over and milestones' },
-    { key: 'finished-on', say: 'finished on', why: 'innings break and result lines' },
-    { key: 'to-win', say: 'to win', why: 'target lines' },
-    { key: 'won-by', say: 'won by', why: 'result lines' },
     { key: 'runs', say: 'runs', why: 'result margins' },
-    { key: 'wickets', say: 'wickets', why: 'result margins' },
     { key: 'now-listening', say: 'Now listening to', why: 'welcome line' },
-    { key: 'versus', say: 'versus', why: 'welcome line' },
-    { key: 'second-innings', say: 'Second innings under way', why: 'chase start' },
     { key: 'trivia-time', say: 'Trivia time', why: 'filler intro sting' },
     { key: 'score-recap', say: 'Score recap', why: 'filler recap intro' },
     { key: 'feed-reconnected', say: 'Score feed reconnected', why: 'reliability line' },
@@ -278,6 +310,7 @@
     numClips: numClips,
     segmentsForEvent: segmentsForEvent,
     scoreClips: scoreClips,
+    teamClips: teamClips,
     ScottyPlayer: ScottyPlayer,
     TtsPlayer: TtsPlayer,
     CALL_CLIPS: CALL_CLIPS,

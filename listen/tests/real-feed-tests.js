@@ -136,7 +136,7 @@ const raw = (status, periods, oa = null, ov = null) => ({
       const a = await through(raw('IN_PROGRESS', [inns(1, 'a', 40, 2, 6.1)])), b = await through(raw('IN_PROGRESS', [inns(1, 'a', 55, 5, 9.2)]));
       const ev = Engine.diffEvent(a, b);
       assert.equal(ev.text, 'Wicket. 3 wickets since the last update. ACT 55 for 5, 9.2 overs.');
-      assert.equal(Scotty.segmentsForEvent(ev)[1].tts, '3 wickets since the last update.');
+      assert.equal(Scotty.segmentsForEvent(ev)[0].clips.join(' '), 'wicket n3 wickets | n50 n5 for n5');
     },
     async 'abandoned, tied and undecided games'() {
       assert.equal((await through(raw('ABANDONED', [], 'ABANDONED', 'ABANDONED'))).resultText, 'Match abandoned');
