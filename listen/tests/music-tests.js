@@ -68,7 +68,7 @@ function setup(mode, state) {
   check('a cancelled call never speaks over the next one', twice.spoken.filter(x => x !== 'cancel').join() === 'new');
 
   const first = Scotty.segmentsForEvent({ type: 'welcome', summary: { homeTeam: 'ACT', awayTeam: 'QLD', battingTeam: 'QLD', runs: 87, wickets: 3, balls: 68, overs: '11.2', inningsNumber: 2, target: 151, oversPerInnings: 20 } });
-  check('Scotty speaks first after the opening, then the phone voice', !!first[0].clips && first.length === 2 && first[1].tts.indexOf('QLD batting.') === 0, JSON.stringify(first));
+  check('Scotty reads the whole first line after the opening', first.length === 1 && first[0].clips.slice(0, 2).join() === 'team-qld,batting', JSON.stringify(first));
 
   const p = new Scotty.ScottyPlayer({ audio: { ctx: () => null, buffers: {} }, tts: {} });
   const tone = (amp) => { const d = new Float32Array(24000); for (let i = 4800; i < 19200; i++) d[i] = amp * Math.sin(i / 5); return { duration: 1, sampleRate: 24000, getChannelData: () => d }; };

@@ -141,16 +141,23 @@ function segSummary(segs) {
     state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 90, wickets: 3, balls: 71, target: 149, striker: { name: 'Smith', runs: 30 } }),
     state({ inningsNumber: 2, battingTeam: 'NSW', bowlingTeam: 'ACT', runs: 94, wickets: 3, balls: 72, target: 149, striker: { name: 'Smith', runs: 34 } }));
   const eSegs = Scotty.segmentsForEvent(eEv);
-  eq('end of over: four, over done, total and overs in one Scotty line', eSegs[0].clips.join(' '), 'c4 overdone n90 n4 for n3 n12 overs');
-  check('chase maths falls back to TTS', eSegs.some(x => x.tts && /required rate 6.88/.test(x.tts)));
+  eq('end of over: four, over done, total and overs in one Scotty line', eSegs[0].clips.join(' '), 'c4 overdone n90 n4 for n3 n12 overs | need n50 n5 from n40 n8 balls | required-rate n6 point n8 n8');
+  eq('only the batter is left for the device voice', eSegs[1].tts, 'Smith 34 not out.');
   const bEv = Engine.diffEvent(state(), state({ status: 'innings_break', runs: 148, wickets: 8, balls: 120, target: 149, inningsSummary: 'x' }));
   const bSegs = Scotty.segmentsForEvent(bEv);
   eq('break starts with inningsover clip', bSegs[0].clips[0], 'inningsover');
-  eq('break reads the target as one device line', bSegs[1].tts, 'NSW need 149 to win.');
+  eq('break: Scotty reads the target', bSegs[0].clips.slice(-9).join(' '), '| team-nsw need n1 hundred and n40 n9 to-win');
   check('no line swaps voice more than once', [s && Engine.diffEvent(null, s), wEv, mEv, eEv, bEv].every(e => Scotty.segmentsForEvent(e).length <= 2));
   const rEv = Engine.diffEvent(state({ inningsNumber: 2 }), state({ status: 'completed', inningsNumber: 2, battingTeam: 'NSW', runs: 136, wickets: 9, resultText: 'ACT won by 12 runs' }));
-  check('result falls back to TTS (no won-by clips yet)', Scotty.segmentsForEvent(rEv).every(x => x.tts));
-  check('clips-to-record list covers team names and point', Scotty.CLIPS_TO_RECORD.some(c => c.key === 'team-act') && Scotty.CLIPS_TO_RECORD.some(c => c.key === 'point'));
+  check('a result with unrecorded words is all device voice', Scotty.segmentsForEvent(rEv).every(x => x.tts));
+  const real = require('fs').readFileSync(require('path').join(__dirname, '../voice.js'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '../voice-more.js'), 'utf8');
+  const used = [].concat(...[Engine.diffEvent(null, state({ inningsNumber: 2, target: 149, runs: 90 })), wEv, mEv, eEv, bEv,
+    { type: 'result', text: 'Result: Victoria women won. ACT 9 for 1, Victoria women 10 for 0.', summary: state({ resultText: 'Victoria women won. ACT 9 for 1, Victoria women 10 for 0' }) },
+    { type: 'result', text: 'Result: Match tied.', summary: state({ resultText: 'Match tied' }) },
+    { type: 'secondInnings', summary: state({ target: 149 }) }, { type: 'notStarted', summary: state() }, { type: 'wicket', fell: 3, summary: state({ balls: 6 }) }]
+    .map(e => { const g = Scotty.segmentsForEvent(e); check('Scotty reads: ' + e.type, !!g[0].clips); return [].concat(...g.map(x => x.clips || [])); }))
+    .concat('team-qld', 'team-sa', 'team-wa', 'team-vic', 'team-nsw', 'age', 'ball');
+  check('every word he uses has a recording', used.every(k => k === '|' || real.includes('"' + k + '"')), used.filter(k => k !== '|' && !real.includes('"' + k + '"')).join());
 }
 
 console.log('Scotty voice: player sequencing and fallback');

@@ -209,6 +209,7 @@
         <p class="meta" id="musicNote">Choose voice only if music makes speech harder to follow, or to hear the score sooner.</p>
         <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads)</label>
         <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
+        <p class="meta">Scotty's voice was made with <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
       </details>
     </div>
   </section>
@@ -222,6 +223,7 @@
 <script src="listen-engine.js"></script>
 <script src="filler.js"></script>
 <script src="voice.js"></script>
+<script src="voice-more.js"></script>
 <script src="scotty-voice.js"></script>
 <script src="music.js"></script>
 <script>
@@ -308,7 +310,7 @@
   function reportScotty() {
     var n = Object.keys(scottyBuffers).length;
     $('voiceStatus').textContent = n >= 40
-      ? 'Scotty\'s voice ready (' + n + ' clips). He says every score. The phone voice reads names, runs needed and results as separate lines.'
+      ? 'Scotty\'s voice ready (' + n + ' clips). He says scores, teams, runs needed and results. The phone voice reads player names.'
       : 'Scotty\'s clips did not load fully (' + n + '). Device voice will be used.';
   }
 
@@ -345,7 +347,8 @@
     }
     if (AGE_NOTE && ev.type === 'welcome') { // say it once, when listening starts
       item.text += ' ' + AGE_NOTE;
-      item.segments = item.segments.concat([{ tts: AGE_NOTE }]);
+      if (item.segments.length === 1 && item.segments[0].clips) item.segments = [{ clips: item.segments[0].clips.concat('|', 'age') }];
+      else item.segments = item.segments.concat([{ tts: AGE_NOTE }]);
     }
     return item;
   }

@@ -94,35 +94,31 @@ One voice per line. **Scotty** (the recorded voice from the scorecard)
 says every call and score total in one go. The device voice (Australian
 English) never cuts into the middle of a score. It reads separate lines
 for the words Scotty has no clips for. After the opening music Scotty
-gives the score first, then the device voice says who is batting. A voice selector on the page
+says who is batting, the score and the runs needed. A voice selector on the page
 switches between Scotty and device-only. The speaking speed slider
 drives both.
 
-**What Scotty says** (46 clips in `voice.js`):
+**What Scotty says** (46 clips in `voice.js`, 23 in `voice-more.js`):
 
-- Event calls: four (`c4`), six (`c6`), wicket, end of over
-  (`overdone`), fifty up, hundred up, innings over.
-- Every score total, 0 to 999: "148 for 8".
-- Completed overs, from 2 up: "20 overs".
+- Event calls, every score total from 0 to 999, and completed overs.
+- The six state teams, who is batting, runs needed and required rate.
+- Second innings, results, tied matches and "no score yet".
 
-**What the device voice says, as its own line:**
+`voice-more.js` is used by listen mode only. It was made on 24 December 2026
+with ElevenLabs, voice "Scotty - Newsreader from Australia", on the free plan:
+non-commercial use, credit required (the credit is in Sound settings).
 
-- Welcome (with the batting team), second innings and result lines.
-- Batter names: "Roles out for 20", "Roles 35 not out".
-- Chase maths ("need 55 from 48 balls, required rate 6.88").
-- All filler content (trivia, jokes, fake ads, recaps).
+**What the device voice says, as its own line:** player names ("Roles out
+for 20"), unusual results (forfeit, super over, rain-adjusted), teams with no
+recording, and filler content.
 
-**Shown on screen but not spoken by Scotty:** the team name on each
-score, part overs ("6.3 overs", no "point" clip) and "1 over".
+**Shown on screen only:** part overs, such as "6.3 overs".
 
 Example wicket announcement:
 `[Scotty: "wicket, 40 for 3"] {device: "Roles out for 20."}`
 
-If `voice.js` is missing or fewer than 40 clips decode, the page
-falls back to device voice for everything and says so in the voice
-status line. Unused clips (`wide`, `noball`, `dot`, `duck`, `penalty`,
-`bye`, `legbye`) are ready if the PlayHQ feed ever supplies
-last-ball detail.
+If any recording a line needs is missing, the device voice reads that whole
+line. If fewer than 40 clips load, it reads everything.
 
 **Extra clips to record for a pure-Scotty experience** (same voice,
 one word or short phrase each; full list with keys in
