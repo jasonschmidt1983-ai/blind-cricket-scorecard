@@ -137,6 +137,8 @@
     #hero .side .line{border-color:currentColor}#hero .side b{color:inherit}
   }
   /* Big board: fills a TV or tablet. */
+  .settings label{display:block;margin-top:24px}
+  .settings label.choice{display:flex}
   .board #card,.board .settings,.board .said{display:none}
   .board #listenView{padding-bottom:0}
   .board .dock{position:static}
@@ -198,6 +200,13 @@
           <option value="device">Phone voice only</option>
         </select>
         <p class="meta" id="voiceStatus">Scotty's clips loading…</p>
+        <label for="musicSel">Music</label>
+        <select id="musicSel" aria-describedby="musicNote">
+          <option value="full" selected>TV sound: music before and under each call</option>
+          <option value="stings">Music before each call, quiet while Scotty talks</option>
+          <option value="off">No music, voice only</option>
+        </select>
+        <p class="meta" id="musicNote">Choose voice only if music makes speech harder to follow, or to hear the score sooner.</p>
         <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads)</label>
         <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
       </details>
@@ -214,6 +223,7 @@
 <script src="filler.js"></script>
 <script src="voice.js"></script>
 <script src="scotty-voice.js"></script>
+<script src="music.js"></script>
 <script>
 (function () {
   'use strict';
@@ -303,11 +313,14 @@
   }
 
   var Scotty = window.ScottyVoice;
+  var TV = window.ListenMusic;
+  var music = new TV.Music({ ctx: getCtx, mode: function () { return $('musicSel').value; } });
   var scottyPlayer = new Scotty.ScottyPlayer({
     audio: { ctx: getCtx, buffers: scottyBuffers },
     tts: tts,
     rate: function () { return parseFloat($('rate').value); },
-    onText: function (text) { $('lastSpoken').textContent = text; }
+    onText: function (text) { $('lastSpoken').textContent = text; },
+    onPart: function (kind) { music.under(kind); }
   });
   var devicePlayer = new Scotty.TtsPlayer(tts, function (text) { $('lastSpoken').textContent = text; });
 
@@ -315,15 +328,21 @@
   var activePlayer = {
     play: function (item, onend) {
       var useScotty = $('voiceSel').value === 'scotty' && scottyPlayer.ready();
+      if (!useScotty) music.under('tts');
       (useScotty ? scottyPlayer : devicePlayer).play(item, onend);
     },
     cancel: function () { scottyPlayer.cancel(); devicePlayer.cancel(); }
   };
-  var queue = new Engine.SpeechQueue(activePlayer);
+  var queue = new Engine.SpeechQueue(new TV.CuedPlayer(activePlayer, music));
 
   // Turn a diff event into a speakable item with Scotty segments.
+  var titled = {};
   function itemForEvent(ev) {
-    var item = { text: ev.text, segments: Scotty.segmentsForEvent(ev) };
+    var item = { text: ev.text, segments: Scotty.segmentsForEvent(ev), cue: TV.cueFor(ev) };
+    if (!prevSummary) { // the title plays once a game, not on every tap of Listen
+      if (titled[currentId]) item.cue = null;
+      if (item.cue) titled[currentId] = true;
+    }
     if (AGE_NOTE && ev.type === 'welcome') { // say it once, when listening starts
       item.text += ' ' + AGE_NOTE;
       item.segments = item.segments.concat([{ tts: AGE_NOTE }]);
@@ -397,6 +416,7 @@
 
   function openGame(gameId) {
     stopListening();
+    music.load('music/');
     currentId = gameId;
     current = null;
     prevSummary = null;
@@ -463,7 +483,9 @@
       if (downFor >= FEED_DOWN_ANNOUNCE_MS && listening && prevSummary && res.summary.status === 'in_progress') {
         var recEv = Engine.diffEvent(null, res.summary);
         recEv.text = 'Score feed reconnected. ' + Engine.scoreLine(res.summary) + '.';
-        queue.sayScore(itemForEvent(recEv));
+        var recItem = itemForEvent(recEv);
+        recItem.cue = null; // a dropped connection isn't a new game
+        queue.sayScore(recItem);
         filler.notifyActivity();
         prevSummary = res.summary;
         showGame(res.summary);
@@ -495,6 +517,14 @@
   }
 
   // ===== Listen controls =====
+  // iPhones only allow speech that starts from a tap, and the title delays ours.
+  function unlockSpeech() {
+    if (!window.SpeechSynthesisUtterance) return;
+    var u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  }
+
   function startListening() {
     if (!currentId) return;
     listening = true;
@@ -503,6 +533,7 @@
     setText('listenLabel', 'Stop');
     document.body.classList.add('talking');
     getCtx(); // unlock audio on the Listen tap
+    unlockSpeech();
     var res = Feed.getSummary(currentId);
     if (!res.ok) queue.sayScore({ text: 'Loading the score.' }); // also unlocks speech on iPhone; the score follows
     if (res.ok) {
@@ -536,7 +567,8 @@
 
   $('listenBtn').addEventListener('click', function () { if (listening) stopListening(); else startListening(); });
   $('repeatBtn').addEventListener('click', function () {
-    if (queue.lastScoreItem) queue.sayScore(queue.lastScoreItem);
+    var last = queue.lastScoreItem; // straight to the score, no music
+    if (last) queue.sayScore({ text: last.text, segments: last.segments });
   });
   $('backBtn').addEventListener('click', function () {
     var leaving = currentId;
@@ -558,6 +590,12 @@
     document.body.classList.toggle('board', e.target.checked);
     if (e.target.checked) requestWakeLock();
     if (!e.target.checked) releaseWakeLock();
+  });
+  try { $('musicSel').value = localStorage.getItem('bc-listen-music') || 'full'; } catch (e) {}
+  if (!$('musicSel').value) $('musicSel').value = 'full';
+  $('musicSel').addEventListener('change', function (e) {
+    try { localStorage.setItem('bc-listen-music', e.target.value); } catch (err) {}
+    if (e.target.value === 'off') music.stop(0.3); else music.load('music/');
   });
   $('justScores').addEventListener('change', function (e) {
     if (e.target.checked) filler.stopFiller();

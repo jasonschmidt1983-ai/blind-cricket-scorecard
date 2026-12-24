@@ -138,6 +138,25 @@ one word or short phrase each; full list with keys in
    `Score feed reconnected`, `Waiting for score update`.
 7. Filler stings: `Trivia time`, `Score recap`.
 
+## Music: "Summer of Cricket"
+
+`music.js` plays a short sting before the voice for a four, six, wicket and
+end of over, and the title for the start of listening, fifties, hundreds and
+results. Ordinary runs have no music. In the default setting a quiet bed
+carries on under Scotty. It always fades out for the phone voice.
+
+- **Sound settings, Music**: TV sound, stings only, or no music. Saved on the device.
+- Repeat, and a second tap on Listen for the same game, go straight to the score.
+- If the music hasn't loaded or the phone blocks it, the voice speaks at once.
+- The title delays the first word by about 4.6 seconds, a four by 1.5, a six
+  by 3.3, a wicket by 2.2 and the end of an over by 0.9. "No music" removes this.
+- Scotty's clips are evened out in loudness and trimmed as they play. `voice.js` is unchanged.
+
+The tune is original. It was rendered from CC0 (public domain) recordings:
+[VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) for the
+orchestra and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)
+for the kit. The render script is not in this repo.
+
 ## Reliability behaviour (already built)
 
 - Feed failure: page shows "Waiting for score update", keeps the last
