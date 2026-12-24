@@ -141,18 +141,22 @@ one word or short phrase each; full list with keys in
 ## Music: "Summer of Cricket"
 
 `music.js` plays a short sting before the voice for a four, six, wicket and
-end of over, and the title for the start of listening, fifties, hundreds and
-results. Ordinary runs have no music. In the default setting a quiet bed
+end of over, an opening when listening starts, and the title for fifties,
+hundreds and results. Ordinary runs have no music. In the default setting a quiet bed
 carries on under Scotty. It always fades out for the phone voice.
 
 - **Sound settings, Music**: TV sound, stings only, or no music. Saved on the device.
 - Repeat, and a second tap on Listen for the same game, go straight to the score.
 - If the music hasn't loaded or the phone blocks it, the voice speaks at once.
-- The title delays the first word by about 4.6 seconds, a four by 1.5, a six
+- The opening delays the first word by about 4.4 seconds, a four by 1.5, a six
   by 3.3, a wicket by 2.2 and the end of an over by 0.9. "No music" removes this.
 - Scotty's clips are evened out in loudness and trimmed as they play. `voice.js` is unchanged.
 
-The tune is original. It was rendered from CC0 (public domain) recordings:
+**Opening (`start.mp3`):** a 5-second cut from a track supplied by the project
+owner, who confirms it can be used. The source and licence are not recorded
+here yet. To remove it, point `welcome` at `title` in `cueFor`.
+
+**Everything else** is original. It was rendered from CC0 (public domain) recordings:
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) for the
 orchestra and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)
 for the kit. The render script is not in this repo.

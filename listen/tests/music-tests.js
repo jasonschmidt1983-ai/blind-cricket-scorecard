@@ -27,6 +27,7 @@ function setup(mode, state) {
   const cue = (type, extra) => TV.cueFor(Object.assign({ type }, extra));
   check('each event gets its own sting', cue('four') === 'four' && cue('six') === 'six' && cue('wicket') === 'wicket' && cue('endOfOver') === 'over');
   check('a six that ends the over sounds like a six', cue('endOfOver', { boundary: 6 }) === 'six');
+  check('the opening plays when listening starts, the title for fifties and results', cue('welcome') === 'start' && cue('milestone') === 'title' && cue('result') === 'title');
   check('ordinary runs and games not started have no music', cue('score') === null && cue('notStarted') === null && TV.cueFor(null) === null);
   check('every cue file is in the repo', Object.keys(TV.CUES).concat('bed').every(k => fs.existsSync(path.join(__dirname, '../music', k + '.mp3'))));
   const bytes = fs.readdirSync(path.join(__dirname, '../music')).reduce((n, f) => n + fs.statSync(path.join(__dirname, '../music', f)).size, 0);
