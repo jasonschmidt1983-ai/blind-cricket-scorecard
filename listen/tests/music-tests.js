@@ -27,7 +27,7 @@ function setup(mode, state) {
   const cue = (type, extra) => TV.cueFor(Object.assign({ type }, extra));
   check('each event gets its own sting', cue('four') === 'four' && cue('six') === 'six' && cue('wicket') === 'wicket' && cue('endOfOver') === 'over');
   check('a six that ends the over sounds like a six', cue('endOfOver', { boundary: 6 }) === 'six');
-  check('the opening plays when listening starts, the title for fifties and results', cue('welcome') === 'start' && cue('milestone') === 'title' && cue('result') === 'title');
+  check('the title plays when listening starts, and for fifties and results', cue('welcome') === 'title' && cue('milestone') === 'title' && cue('result') === 'title');
   check('ordinary runs and games not started have no music', cue('score') === null && cue('notStarted') === null && TV.cueFor(null) === null);
   check('every cue file is in the repo', Object.keys(TV.CUES).concat('bed').every(k => fs.existsSync(path.join(__dirname, '../music', k + '.mp3'))));
   const bytes = fs.readdirSync(path.join(__dirname, '../music')).reduce((n, f) => n + fs.statSync(path.join(__dirname, '../music', f)).size, 0);
@@ -68,7 +68,7 @@ function setup(mode, state) {
   check('a cancelled call never speaks over the next one', twice.spoken.filter(x => x !== 'cancel').join() === 'new');
 
   const first = Pair.segmentsForEvent({ type: 'welcome', summary: { homeTeam: 'ACT', awayTeam: 'QLD', battingTeam: 'QLD', runs: 87, wickets: 3, balls: 68, overs: '11.2', inningsNumber: 2, target: 151, oversPerInnings: 20 } });
-  check('Russo and Bruce read the whole first line after the opening', first.length === 1 && first[0].clips.slice(0, 4).join() === 'r/queensland,r/batting,r/87,r/for-3', JSON.stringify(first));
+  check('Russo and Bruce read the whole first line after the title', first.length === 1 && first[0].clips.slice(0, 4).join() === 'r/queensland,r/batting,r/87,r/for-3', JSON.stringify(first));
 
   const p = new Pair.PairPlayer({ ctx: () => null, fetchClip: null, tts: {} });
   const tone = (amp) => { const d = new Float32Array(24000); for (let i = 4800; i < 19200; i++) d[i] = amp * Math.sin(i / 5); return { duration: 1, sampleRate: 24000, getChannelData: () => d }; };
