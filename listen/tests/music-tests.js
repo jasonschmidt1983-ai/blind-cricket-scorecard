@@ -33,6 +33,14 @@ function setup(mode, state) {
   const bytes = fs.readdirSync(path.join(__dirname, '../music')).reduce((n, f) => n + fs.statSync(path.join(__dirname, '../music', f)).size, 0);
   check('music stays under half a megabyte', bytes < 512 * 1024, String(bytes));
 
+  const own = setup('full');
+  check('the page title opens unless a listener adds music', own.music.openingCue() === 'title');
+  own.music.setOwn({ duration: 180 });
+  check('own music opens, and a long file is cut at 6 seconds', own.music.openingCue() === 'own' && own.music.ready('own') &&
+    Math.abs(own.music.start('own') - 5.35) < 0.01 && own.ctx.log.some(l => l[0] === 'stop'));
+  own.music.setOwn(null);
+  check('removing it goes back to the title', own.music.openingCue() === 'title' && !own.music.ready('own'));
+
   let ended = 0, t = setup('full');
   t.player.play({ text: 'plain', cue: null }, () => ended++);
   check('no cue: the voice speaks at once', t.spoken[0] === 'plain' && t.starts() === 0);

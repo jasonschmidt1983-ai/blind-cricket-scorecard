@@ -26,6 +26,7 @@
   var BED_LOOP = 8.8889;  // four bars. The file runs one second longer.
   var LEVEL = 0.8;
   var UNDER_VOICE = 0.12;
+  var OWN_MAX = 6;        // seconds played of a listener's own opening
 
   // Which cue an event from listen-engine.js gets. Ordinary runs get none.
   function cueFor(ev) {
@@ -58,11 +59,21 @@
     });
   };
 
-  Music.prototype.ready = function (cue) { return !!CUES[cue] && !!this.buffers[cue] && this.mode() !== 'off'; };
+  // A listener's own opening, kept on their device (see "My opening music" in index.html).
+  // It replaces the title when listening starts, nowhere else. null goes back to the title.
+  Music.prototype.setOwn = function (buf) {
+    this.buffers.own = buf || undefined;
+    var voice = buf ? Math.max(0, Math.min(buf.duration, OWN_MAX) - 0.65) : 0;
+    this._own = { voice: voice, bed: voice + 0.45 };
+  };
+  Music.prototype.openingCue = function () { return this.buffers.own ? 'own' : 'title'; };
+  Music.prototype._times = function (cue) { return cue === 'own' ? this._own : CUES[cue]; };
+
+  Music.prototype.ready = function (cue) { return !!this._times(cue) && !!this.buffers[cue] && this.mode() !== 'off'; };
 
   // Starts the sting. Returns how many seconds to wait before the voice.
   Music.prototype.start = function (cue) {
-    var ctx = this.ctx(), t = ctx.currentTime + 0.03, gain = ctx.createGain(), sources = [];
+    var ctx = this.ctx(), t = ctx.currentTime + 0.03, gain = ctx.createGain(), sources = [], self = this, times = this._times(cue);
     this.stop(0.05);
     gain.gain.value = LEVEL;
     gain.connect(ctx.destination);
@@ -73,12 +84,13 @@
       if (loop) { s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + BED_LOOP; }
       s.connect(gain);
       s.start(at);
+      if (buf === self.buffers.own) s.stop(at + OWN_MAX);
       sources.push(s);
     }
     add(this.buffers[cue], t);
-    if (this.mode() === 'full' && this.buffers.bed) add(this.buffers.bed, t + CUES[cue].bed, true);
+    if (this.mode() === 'full' && this.buffers.bed) add(this.buffers.bed, t + times.bed, true);
     this._now = { gain: gain, sources: sources };
-    return CUES[cue].voice;
+    return times.voice;
   };
 
   Music.prototype._fade = function (to, secs) {
