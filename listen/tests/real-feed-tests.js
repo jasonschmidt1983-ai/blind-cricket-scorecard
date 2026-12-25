@@ -154,6 +154,8 @@ const raw = (status, periods, oa = null, ov = null) => ({
       assert.deepEqual(l.map((x) => x.gameId), ['d', 'c', 'b', 'a']);
       assert.equal(l[0].scoreLine, 'Starts 9:30 am'); assert.equal(l[1].scoreLine, 'Starts 3:00 pm'); assert.equal(l[0].group, 'Tuesday 12 January');
       assert.equal(l[2].scoreLine, 'Queensland won. Queensland 90, ACT 80');
+      assert.deepEqual([l[2].homeRuns, l[2].awayRuns, l[2].note, l[2].past], [90, 80, 'Queensland won', true]); // the score stays on the list
+      assert.deepEqual([l[0].note, l[0].past], ['9:30 am', false]);
     },
     async 'feed keeps going through failures'() {
       let ok = false;

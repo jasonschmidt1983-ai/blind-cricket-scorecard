@@ -117,6 +117,19 @@ non-commercial use, credit required (the credit is in Settings). Voices:
 The scorer app still uses Scotty (`voice.js` in the main folder). Nothing in
 listen mode changes it.
 
+## Landing page
+
+- **Main game**: a live game, else the next one with a countdown, else the latest
+  result.
+- **Follow a state** filters the draw. The choice stays on the device
+  (`bc-listen-follow`). Finals with no teams yet always show.
+- Live games come first. Finished games keep their runs, and move under Results
+  the next day. PlayHQ's list gives runs only, so wickets are on the scorecard.
+- **Hear today's games** reads one day of the draw in the phone voice.
+- State logos (`img/logo-*.webp`) are the ones PlayHQ holds for each state
+  association. They belong to those associations. The project owner reports
+  permission was given by phone (recorded 25 December 2026). Not yet in writing.
+
 ## Music: "Summer of Cricket"
 
 `music.js` plays a short sting before the voice for a four, six, wicket and
