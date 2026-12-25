@@ -10,13 +10,14 @@ Open `index.html` in any browser (double-click works; no server needed).
 Pick a game, tap **Listen**, and the simulated match is read aloud:
 short score lines for runs, fuller calls for wickets, milestones, end
 of over, innings break and result. **Just the scores** is ticked by
-default. Untick it to hear the filler rotation (trivia, jokes, score
-recaps, fake ads) in quiet gaps. The game page also shows the full scorecard. **Settings**, top right, holds picture and sound. Picture sets the colours
+default. Untick it to hear the filler rotation (trivia, jokes and score
+recaps) in quiet gaps. The game page also shows the full scorecard. **Settings**, top right, holds picture and sound. Picture sets the colours
 (team, dark, high contrast) and text size. **Big board** enlarges the
 text and keeps the screen awake.
 
-Practice games are sped up: polls every 4 seconds, filler after about
-25 seconds of quiet. Settings are at the top of
+Practice games are sped up: polls every 4 seconds. They rarely go quiet, so
+the filler plays at the innings break, about 3 minutes in, and stops at the
+result. `?game=act-nsw&at=break` starts just before that break. Settings are at the top of
 the script in `index.html`. PlayHQ games poll once a minute.
 
 Deep link: `index.html?game=act-nsw` opens straight into that game's
@@ -38,7 +39,7 @@ listen view — this is what the ground/tent QR codes will point to.
 - `img/ball.webp` — 3D ball rendered in Blender. Plain, no holes: check against a real one.
 - `fonts/` — Atkinson Hyperlegible Next and Archivo, SIL Open Font License.
 - `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
-- `filler.js` — trivia/jokes/fake ads + rotation and gap controller.
+- `filler.js` — trivia, jokes and the gap controller. Fake ads are on hold: in the file, never played.
   **Draft content: Jason to approve before Ballarat.**
 - `proxy/` — key proxy (live on Cloudflare) and a script to test one game ID.
 - `tests/run-tests.js`, `tests/real-feed-tests.js` — headless tests, run

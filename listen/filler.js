@@ -1,14 +1,12 @@
 /*
- * filler.js — fun filler for gaps in play: cricket trivia, clean jokes,
- * fake ads, and score recaps.
+ * filler.js: extras for gaps in play. Cricket trivia, clean jokes and score
+ * recaps.
  *
- * *** DRAFT CONTENT — FOR JASON'S APPROVAL ***
- * Every item below is a draft. Nothing here plays at Ballarat until Jason
- * has reviewed and approved the set. Items are written to be read aloud
- * in under about 20 seconds each, all-ages clean, Australian humour.
- * Fake ads use invented products only — never real brand names.
+ * Jason approved the jokes and all the trivia on 26 December 2026. The fake
+ * ads are ON HOLD at his direction: kept below, never played. To bring them
+ * back, add 'ad' to KINDS once he says so.
  *
- * FillerDeck rotates categories (trivia, joke, fake ad, recap) and draws
+ * FillerDeck rotates categories (trivia, joke, recap) and draws
  * from shuffled bags so nothing repeats until its bag is exhausted.
  * FillerController starts filler after a configurable idle gap (about
  * 3 minutes in production, shorter in the demo) and stops it the instant
@@ -61,7 +59,7 @@
     'What is a B1 batter\'s favourite song? Anything with a good beat, as long as it is not the ball bouncing past.'
   ];
 
-  // Fake ads: invented products, clearly silly, no real brands.
+  // ON HOLD, not played (Jason, 26 Dec 2026). Fake ads: invented products, clearly silly, no real brands.
   // Fake ads approved by Jason 7 Dec 2026
   var FAKE_ADS = [
     'This break is brought to you by Invisible Sunscreen. You will never see it coming. Just like a B1 bowler\'s slower ball.',
@@ -93,7 +91,9 @@
     return this.queue.pop();
   };
 
-  // Rotates: trivia -> joke -> recap -> fake ad -> trivia ...
+  var KINDS = ['trivia', 'joke', 'recap']; // fake ads on hold
+
+  // Rotates through KINDS.
   // getRecap() supplies the current score recap text.
   function FillerDeck(getRecap, rng) {
     this.trivia = new Bag(TRIVIA, rng);
@@ -103,8 +103,7 @@
     this.step = 0;
   }
   FillerDeck.prototype.next = function () {
-    var kinds = ['trivia', 'joke', 'recap', 'ad'];
-    var kind = kinds[this.step % kinds.length];
+    var kind = KINDS[this.step % KINDS.length];
     this.step++;
     if (kind === 'trivia') {
       var t = this.trivia.next();
@@ -121,14 +120,15 @@
    * FillerController: watches for quiet gaps and fills them.
    * Options: idleMs (gap before filler starts), gapMs (pause between
    * filler items), partPauseMs (pause between trivia question and answer),
-   * deck, speakFiller(text)->bool, stopFiller(), isBusy(),
+   * deck, speakFiller(text, done, kind)->bool (done runs when it has been
+   * spoken), stopFiller(), isBusy(),
    * enabled() -> bool (the "just the scores" toggle),
    * timers: { setTimeout, clearTimeout } injectable for tests.
    */
   function FillerController(opts) {
     this.idleMs = opts.idleMs;
     this.gapMs = opts.gapMs;
-    this.partPauseMs = opts.partPauseMs || 4000;
+    this.partPauseMs = opts.partPauseMs || 2500;
     this.deck = opts.deck;
     this.speakFiller = opts.speakFiller;
     this.stopFiller = opts.stopFiller;
@@ -184,20 +184,26 @@
       return;
     }
     var item = this.deck.next();
-    this._speakParts(item.parts, 0);
+    this._speakParts(item.parts, 0, item.kind);
   };
 
-  FillerController.prototype._speakParts = function (parts, i) {
+  FillerController.prototype._speakParts = function (parts, i, kind) {
     if (!this.active || !this.enabled()) return;
     if (i >= parts.length) {
       var self = this;
       this._gapTimer = this.timers.setTimeout(function () { self._playNext(); }, this.gapMs);
       return;
     }
-    var spoken = this.speakFiller(parts[i]);
     var self2 = this;
-    var wait = spoken ? this.partPauseMs + parts[i].length * 55 : 1000;
-    this._partTimer = this.timers.setTimeout(function () { self2._speakParts(parts, i + 1); }, wait);
+    var again = function (n, ms) {
+      if (self2.active) self2._partTimer = self2.timers.setTimeout(function () { self2._speakParts(parts, n, kind); }, ms);
+    };
+    // Pauses count from the end of the speech, so a slow voice or a fast one keeps the same rhythm.
+    var spoken = this.speakFiller(parts[i], function () {
+      if (i + 1 < parts.length) again(i + 1, self2.partPauseMs);
+      else self2._speakParts(parts, i + 1, kind); // starts the gap to the next item
+    }, kind);
+    if (!spoken) again(i, 1000);
   };
 
   FillerController.prototype.start = function () {
@@ -216,7 +222,6 @@
     JOKES: JOKES,
     FAKE_ADS: FAKE_ADS,
     FillerDeck: FillerDeck,
-    FillerController: FillerController,
-    DRAFT_NOTICE: 'DRAFT CONTENT — FOR JASON\'S APPROVAL before use at Ballarat.'
+    FillerController: FillerController
   };
 });

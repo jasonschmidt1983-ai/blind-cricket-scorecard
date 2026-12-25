@@ -279,7 +279,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
         <button id="ownRemove" class="hidden">Remove my music</button>
         <p class="meta" id="ownNote">Plays the first 6 seconds when you tap Listen. The file stays on this device and is never uploaded or shared. Blind Cricket ACT does not own the rights to music you add here. For your own private listening only.</p>
       </div>
-      <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads)</label>
+      <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia or jokes)</label>
       <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
       <p class="meta">These are computer-made voices from <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
     </div>
@@ -335,10 +335,11 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   var params = new URLSearchParams(location.search);
   var practice = params.has('demo') || /^[a-z]+-[a-z]+$/.test(params.get('game') || ''); // ?game=act-nsw
   var REAL = !!PLAYHQ_PROXY_URL && !practice;
+  if (params.get('at') === 'break') for (var skip = 0; skip < 35; skip++) window.MockFeed.tick(); // ?game=act-nsw&at=break: just before the innings break
   var Feed = REAL ? window.RealFeed.create(PLAYHQ_PROXY_URL) : window.MockFeed;
   var POLL_MS = REAL ? 60000 : 4000;           // PlayHQ replies can be up to 5 minutes old anyway
   var FILLER_IDLE_MS = REAL ? 180000 : 25000;
-  var FILLER_GAP_MS = 9000;                    // pause between filler items
+  var FILLER_GAP_MS = 5000;                    // pause between filler items
   var FEED_DOWN_ANNOUNCE_MS = REAL ? 90000 : 12000;
   var AGE_NOTE = REAL ? 'PlayHQ score. It may be a few minutes old.' : '';
 
@@ -378,7 +379,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state !== 'running') audioCtx.resume(); // iPhones also use 'interrupted'
     return audioCtx;
   }
   // 'r/87' is voice/russo/87.mp3, 'b/need-60' is voice/bruce/need-60.mp3.
@@ -415,11 +416,12 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
 
   // Turn a diff event into a speakable item with recorded segments.
   var titled = {};
-  function itemForEvent(ev) {
+  function itemForEvent(ev, recap) {
     var item = {
       text: ev.text, cue: ev.type === 'welcome' ? music.openingCue() : TV.cueFor(ev),
-      segments: Pair.segmentsForEvent(ev, { talk: $('voiceSel').value === 'pair', late: !!AGE_NOTE })
+      segments: Pair.segmentsForEvent(ev, { talk: $('voiceSel').value === 'pair' && !recap, late: !!AGE_NOTE && !recap })
     };
+    if (recap) { item.text = 'Score recap. ' + ev.text; item.cue = null; return item; }
     if ($('voiceSel').value !== 'device') pairPlayer.prepare(item.segments); // loads while the sting plays
     if (!prevSummary) { // the title plays once a game, not on every tap of Listen
       if (titled[currentId]) item.cue = null;
@@ -432,23 +434,16 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   }
 
   // ===== Filler =====
-  function recapText() {
-    if (!current) return '';
-    var games = Feed.getGames();
-    var mine = games.filter(function (g) { return g.gameId === current.gameId; })[0];
-    var others = games.filter(function (g) { return g.gameId !== current.gameId && g.status !== 'completed'; })
-      .map(function (g) { return g.homeTeam + ' versus ' + g.awayTeam + ': ' + g.scoreLine; }).join('. ');
-    if (!mine) return '';
-    var text = 'Score recap. ' + mine.homeTeam + ' versus ' + mine.awayTeam + ': ' + mine.scoreLine + '.';
-    if (others) text += ' Around the grounds: ' + others + '.';
-    return text;
-  }
+  function recapText() { return current && current.status !== 'not_started' ? 'Score recap.' : ''; } // the words come from the score
   var deck = new window.Filler.FillerDeck(recapText);
   var filler = new window.Filler.FillerController({
     idleMs: FILLER_IDLE_MS,
     gapMs: FILLER_GAP_MS,
     deck: deck,
-    speakFiller: function (text) { return queue.sayFiller(text); },
+    speakFiller: function (text, done, kind) {
+      var item = kind === 'recap' ? itemForEvent(Engine.diffEvent(null, current), true) : { text: text };
+      return queue.sayFiller(item, done);
+    },
     stopFiller: function () { queue.stopFiller(); },
     isBusy: function () { return queue.isBusy(); },
     enabled: function () { return !$('justScores').checked; }
@@ -713,7 +708,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       prevSummary = next; // before anything that could throw, or old wickets repeat
       if (ev) {
         queue.sayScore(itemForEvent(ev));
-        if (next.status === 'innings_break' || next.status === 'completed') filler.notifyBreak();
+        if (next.status === 'completed') filler.stop(); // the result is the last word
+        else if (next.status === 'innings_break') filler.notifyBreak();
         else filler.notifyScoreChange();
       }
     }
@@ -754,7 +750,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       prevSummary = res.summary;
       updateScoreDisplay(res.summary);
     }
-    filler.start();
+    if (!res.ok || res.summary.status !== 'completed') filler.start();
     if (res.ok || !REAL) setText('feedStatus', AGE_NOTE || 'Live. Score changes will be read aloud.');
     if ($('tentMode').checked) requestWakeLock();
   }

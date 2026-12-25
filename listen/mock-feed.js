@@ -89,7 +89,10 @@
         { r: 0, b: 1, w: { out: 'Baig', score: 4 }, s: { name: 'Fuller', runs: 0 } },
         { r: 2, b: 5, s: { name: 'Fuller', runs: 2 } },               // over 20: 148/8
         { breakInnings: true },
-        { gap: true },
+        // Long enough to hear the extras.
+        { gap: true }, { gap: true }, { gap: true }, { gap: true }, { gap: true },
+        { gap: true }, { gap: true }, { gap: true }, { gap: true }, { gap: true },
+        { gap: true }, { gap: true }, { gap: true }, { gap: true }, { gap: true },
         { startChase: true, s: { name: 'Smith', runs: 0 }, ns: { name: 'Lane', runs: 0 } },
         { r: 5, b: 6, s: { name: 'Smith', runs: 5 } },                // NSW over 1: 5/0
         { r: 8, b: 6, s: { name: 'Smith', runs: 11 } },               // 13/0
@@ -120,7 +123,7 @@
         { r: 4, b: 5, s: { name: 'Roberts', runs: 4 } },             // 131/8
         { r: 0, b: 1, w: { out: 'Roberts', score: 4 }, s: { name: 'Walker', runs: 0 } },
         { r: 5, b: 5, s: { name: 'Walker', runs: 5 } },              // 136/9, 20 overs
-        { result: 'ACT won by 12 runs' }
+        { result: 'ACT won. ACT 148 for 8, NSW 136 for 9', hasScores: true } // worded like PlayHQ results
       ]
     },
     {
@@ -259,7 +262,7 @@
       striker: st.striker || { name: '', runs: 0 },
       nonStriker: st.nonStriker || { name: '', runs: 0 },
       lastOut: null, target: st.target || null, inningsSummary: null, innings: st.innings || (g.bowlers ? [newInnings(g, battingFirst, g.awayTeam, g.openers)] : null),
-      resultText: st.resultText || null,
+      resultText: st.resultText || null, resultHasScores: false,
       firstInningsRuns: null,
       _idx: 0, _available: true
     };
@@ -294,6 +297,7 @@
     if (ev.result) {
       st.status = 'completed';
       st.resultText = ev.result;
+      st.resultHasScores = !!ev.hasScores;
       return;
     }
     if (g.bowlers) { var on = score(st.innings[st.inningsNumber - 1], ev); ev = { r: ev.r, b: ev.b, w: on.w, s: on.s, ns: on.ns }; }
