@@ -211,9 +211,7 @@ console.log('Commentary pair: player and fallback');
 console.log('Filler deck');
 {
   check('at least 15 trivia', Filler.TRIVIA.length >= 15, 'count ' + Filler.TRIVIA.length);
-  check('at least 10 jokes', Filler.JOKES.length >= 10, 'count ' + Filler.JOKES.length);
-  check('at least 8 fake ads', Filler.FAKE_ADS.length >= 8, 'count ' + Filler.FAKE_ADS.length);
-  check('draft notice present', /JASON/.test(Filler.DRAFT_NOTICE));
+  check('the 9 approved jokes', Filler.JOKES.length === 9, 'count ' + Filler.JOKES.length);
   let seed = 42;
   const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const deck = new Filler.FillerDeck(() => 'Recap text.', rng);
@@ -233,7 +231,8 @@ console.log('Filler deck');
   }
   eq('trivia never repeats before bag exhausted', triviaRepeats, 0);
   check('recaps interleaved', recaps >= 40, 'recaps ' + recaps);
-  eq('rotation starts trivia, joke, recap, ad', kinds.slice(0, 4).join(','), 'trivia,joke,recap,ad');
+  eq('rotation is trivia, joke, recap', kinds.slice(0, 4).join(','), 'trivia,joke,recap,trivia');
+  check('fake ads stay on hold', !kinds.includes('ad'));
 }
 
 console.log('Filler controller');
