@@ -52,22 +52,71 @@
   input[type=range]{width:100%;height:44px;accent-color:var(--bs)}
   select{font:inherit;width:100%;min-height:56px;padding:8px 12px;color:var(--t);background:var(--s);border:2px solid var(--bs);border-radius:8px}
 
-  .day{margin:32px 0 8px}
-  .game{background:var(--s);border:1px solid var(--b);border-radius:8px;padding:16px;margin:0 0 12px}
-  .game h4{font-size:1.2rem}
-  .game .vs{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:relative;margin:-16px -16px 12px;font:800 1.15rem/1.15 var(--big);font-stretch:75%;overflow:hidden;border-radius:7px 7px 0 0}
-  .vs span{display:flex;align-items:center;min-height:92px;padding:12px 34px 12px 12px}
-  .vs span:last-child{padding:12px 12px 12px 34px;justify-content:flex-end;text-align:right}
-  .vs i{position:absolute;left:50%;top:50%;width:56px;height:56px;transform:translate(-50%,-50%);display:grid;place-items:center;background:url(img/ball.webp) center/contain;color:#12141A;font-style:normal}
-  /* Narrow phones and large text: one team above the other. */
-  .game{container-type:inline-size}
-  @container (max-width:15em){
-    .game .vs{grid-template-columns:1fr}
-    .vs span,.vs span:last-child{min-height:72px;padding:12px 84px 12px 16px;justify-content:flex-start;text-align:left}
-    .vs i{left:auto;right:16px;transform:translateY(-50%)}
+  /* Landing page: the next match, pick a state, then the draw. */
+  #listView{padding-bottom:48px}
+  #next{color:#fff;background:#002855}
+  #next .wrap{max-width:1080px;padding-top:20px;padding-bottom:28px;text-align:center}
+  .count{font:800 1.35rem/1.15 var(--big);font-stretch:88%;color:#FFC72C}
+  .duel{display:grid;grid-template-columns:1fr 1fr;position:relative;margin:16px 0;border-radius:12px;overflow:hidden}
+  .duel div{display:grid;justify-items:center;align-content:start;gap:12px;padding:20px 8px 18px;font:800 1.55rem/1.05 var(--big);font-stretch:80%;overflow-wrap:anywhere}
+  /* Small phones with large text: one team above the other. */
+  #nextBody{container-type:inline-size}
+  @container (max-width:13em){
+    .duel{grid-template-columns:1fr}.duel div{grid-template-columns:auto 1fr;justify-items:start;align-items:center;text-align:left;padding:16px}
+    .duel .logo{width:72px!important;height:72px!important}.duel i{display:none}
   }
-  [data-look=contrast] .vs span{background:#000!important;color:#fff!important}[data-look=contrast] .vs{border-bottom:2px solid #fff}[data-look=contrast] .vs i{background:#fff;border-radius:50%}
-  .game button{margin-top:12px;width:100%}
+  .logo{display:block;flex:none;border-radius:8px;background:#fff}
+  .duel .logo{width:104px;height:104px}
+  .duel i{position:absolute;left:50%;top:44px;width:56px;height:56px;transform:translateX(-50%);background:url(img/ball.webp) center/contain no-repeat}
+  .duel b{display:block;font:800 2.4rem/1 var(--big);font-stretch:80%;margin-top:6px}
+  #next button{margin-top:16px;min-width:200px;background:#FFC72C;color:#16181D;border-color:#FFC72C}
+  #next :focus-visible{outline-color:#fff}
+
+  #draw,body:not(.ingame) .top .wrap{max-width:1080px}
+  .follow{margin:28px 0 0;padding:0}
+  .follow legend,#draw h2{font:800 1.45rem/1.2 var(--big);font-stretch:88%}
+  .states{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
+  .states label{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;padding:10px 2px 8px;border:2px solid var(--b);border-radius:8px;background:var(--s);font-weight:600;cursor:pointer}
+  .states input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .states label:hover{border-color:var(--bs)}
+  .states label:has(:checked){border-color:var(--t);box-shadow:inset 0 0 0 2px var(--t);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+  .states label:has(:focus-visible){outline:4px solid var(--focus);outline-offset:2px}
+  .states .logo,.all{width:64px;height:64px}
+  @media (max-width:799px){
+    .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .states label:first-child{grid-column:1/-1;grid-auto-flow:column;justify-content:center;align-items:center;gap:12px;padding:6px}
+    .states .all{width:40px;height:40px}
+    body:not(.ingame) .top .wrap{flex-wrap:nowrap;gap:8px;padding-top:6px;padding-bottom:6px}body:not(.ingame) .top h1{font-size:1.05rem;line-height:1.2}.top button{flex:none}
+  }
+  .all{background:url(img/ball.webp) center/contain no-repeat}
+  #listH{margin-top:32px}
+  #hearBtn{margin-top:12px}
+  .day{margin:24px 0 8px;font-size:1.15rem}
+  .games{list-style:none;margin:0;padding:0;border:1px solid var(--b);border-radius:8px;overflow:hidden;background:var(--s)}
+  .games li+li{border-top:1px solid var(--b)}
+  .row{display:block;width:100%;padding:14px 16px;font-weight:400;font-size:1rem;line-height:1.35;text-align:left}
+  button.row{position:relative;border:0;border-radius:0;padding-right:48px}
+  button.row:hover{background:var(--bg)}
+  button.row:focus-visible{outline-offset:-4px}
+  button.row::after{content:"";position:absolute;right:20px;top:50%;width:11px;height:11px;border:solid;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg)}
+  .side1{display:flex;align-items:center;gap:12px;font-weight:600;font-size:1.1rem}
+  .side1~.side1{margin-top:8px}
+  .side1 .logo{width:40px;height:40px;border-radius:4px;border:1px solid var(--b)}
+  .side1 span:not(.sr):not(.logo){flex:1;overflow-wrap:anywhere}
+  .side1 b{font:800 1.6rem/1 var(--big);font-stretch:80%}
+  .lost{font-weight:400}
+  .row p,.info{margin-top:10px}.info{display:block}.info b{font-weight:600;color:var(--t)}
+  .live{display:inline-block;padding:0 8px;border-radius:4px;background:#B3122A;color:#fff;font-weight:600}
+  @media (min-width:800px){
+    .duel .logo{width:148px;height:148px}.duel div{font-size:2.6rem;padding:28px 12px 24px}.duel i{width:96px;height:96px;top:54px}
+    .duel b{font-size:3.4rem}.count{font-size:1.8rem}
+    #gameList{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px}
+    #gameList>h2{grid-column:1/-1}
+  }
+  [data-look=contrast] #next{background:#000;border-bottom:2px solid #fff}
+  [data-look=contrast] .duel{border:2px solid #fff}[data-look=contrast] .duel div{background:#000!important;color:#fff!important}
+  [data-look=contrast] .live{background:#FFD400;color:#000}
+  [data-look=dark] #next{background:#111214;border-bottom:1px solid var(--b)}
 
   /* The game: team colour, the ball, then a sheet with the card. */
   .ingame .top{background:var(--h);color:var(--ht);border:0}
@@ -166,7 +215,7 @@
 <a class="skip" href="#main">Skip to scores</a>
 <header>
   <div class="top"><div class="wrap">
-    <h1 id="siteName">NCIC blind cricket scores</h1>
+    <h1 id="siteName">NCIC 2027 blind cricket</h1>
     <button id="backBtn" class="hidden">‹ All games</button>
     <button id="settingsBtn" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></svg>Settings</button>
   </div></div>
@@ -222,11 +271,17 @@
 </header>
 <main id="main">
 
-  <section id="listView" class="wrap" aria-labelledby="listH">
-    <h2 id="listH" style="margin-top:24px">Practice games</h2>
-    <p class="meta" id="listStatus">Practice games with simulated scores. The live page reads PlayHQ.</p>
-    <div id="gameList"></div>
-  </section>
+  <div id="listView">
+    <section id="next" class="hidden" aria-label="Main game"><div class="wrap" id="nextBody"></div></section>
+    <section class="wrap" id="draw" aria-labelledby="listH">
+      <fieldset class="follow hidden" id="follow"><legend>Follow a state</legend><div class="states" id="states"></div></fieldset>
+      <h2 id="listH">Practice games</h2>
+      <p class="meta" id="listStatus">Practice games with simulated scores. The live page reads PlayHQ.</p>
+      <p class="sr" id="followStatus" role="status"></p>
+      <button id="hearBtn" class="hidden"></button>
+      <div id="gameList"></div>
+    </section>
+  </div>
 
   <section id="listenView" class="hidden" aria-label="Game">
     <div id="hero"><div class="wrap" id="heroBody"></div></div>
@@ -389,39 +444,171 @@
   var feedDownSince = null;
   var wakeLock = null;
 
-  // ===== Game list =====
+  // ===== Landing page =====
   var esc = Card.esc;
-  var shownList = null;
-  function renderList() {
-    if (REAL) {
-      setText('listStatus', Feed.listState() === null ? 'Loading games from PlayHQ…'
-        : Feed.listState() ? 'Scores come from PlayHQ and may be a few minutes old.'
-        : 'Could not reach PlayHQ. Trying again in a minute.');
-    }
-    var games = Feed.getGames();
-    var byGround = {};
-    games.forEach(function (g) { var k = g.group || g.ground; (byGround[k] = byGround[k] || []).push(g); });
-    var html = '';
-    Object.keys(byGround).forEach(function (ground) {
-      html += '<h3 class="day">' + esc(ground) + '</h3>';
-      byGround[ground].forEach(function (g) {
-        var ready = g.ready !== false;
-        var side = function (team) { var c = Card.colours(team); return '<span style="background:' + c.back + ';color:' + c.text + '">' + esc(team) + '</span>'; };
-        html += '<div class="game">' + (ready ? '<h4 class="vs">' + side(g.homeTeam) + ' <i>v</i> ' + side(g.awayTeam) + '</h4>'
-          : '<h4>' + esc(g.round || 'Game') + ': teams to be decided</h4>') +
-          '<p>' + esc(g.scoreLine) + '</p>' + (REAL ? '<p class="meta">' + esc(g.ground) + '</p>' : '') +
-          (ready ? '<button data-game="' + esc(g.gameId) + '" aria-label="Open ' + esc(g.homeTeam + ' versus ' + g.awayTeam + (REAL ? ', ' + g.group : '')) + '">Open game</button>' : '') + '</div>';
-      });
-    });
-    if (html === shownList) return; // rebuilding would throw a screen reader off its place
-    shownList = html;
-    $('gameList').innerHTML = html;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-game]'), function (btn) {
-      btn.addEventListener('click', function () { openGame(btn.getAttribute('data-game')); });
-    });
+  var STATES = [['', 'All states', 'All states'], ['ACT', 'ACT', 'ACT'], ['New South Wales', 'NSW', 'New South Wales'], ['Queensland', 'QLD', 'Queensland'],
+    ['South Australia', 'SA', 'South Australia'], ['Victoria', 'VIC', 'Victoria'], ['Western Australia', 'WA', 'Western Australia']];
+  var follow = '';                             // kept on this device
+  try { follow = localStorage.getItem('bc-listen-follow') || ''; } catch (e) {}
+  if (!STATES.some(function (s) { return s[0] === follow; })) follow = '';
+  var shownList = null, shownNext = null;
+
+  function logo(team) {
+    var src = Card.colours(team).logo;
+    return src ? '<img class="logo" src="' + src + '" alt="" width="240" height="240">' : '';
+  }
+  function plays(g, state) { return g.homeTeam.indexOf(state) === 0 || g.awayTeam.indexOf(state) === 0; }
+  // A finals game with no teams yet could still be anyone's.
+  function followed(games) { return games.filter(function (g) { return !follow || !g.ready || plays(g, follow); }); }
+  function hasRuns(g) { return g.homeRuns != null && g.awayRuns != null; }
+
+  function daysAway(date) {
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' });
+    return Math.round((Date.parse(date) - Date.parse(today)) / 864e5);
   }
 
+  // The big one: a live game, then the next game, then the latest result.
+  function pickNext(games) {
+    var ready = games.filter(function (g) { return g.ready; });
+    var of = function (st) { return ready.filter(function (g) { return g.status === st; }); };
+    // A game left "upcoming" after its day has passed isn't next.
+    return of('in_progress')[0] || of('not_started').filter(function (g) { return !g.past; })[0] ||
+      of('completed').sort(function (a, b) { return a.date + a.time < b.date + b.time ? 1 : -1; })[0] || null;
+  }
+  function countLine(g, games) {
+    if (g.status === 'in_progress') return 'Live now';
+    if (g.status === 'completed') return (g.note || g.scoreLine);
+    var n = daysAway(g.date), first = !games.some(function (x) { return x.status !== 'not_started'; });
+    if (!g.date) return 'Next game';
+    return (first ? 'First ball ' : 'Next game ') + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
+  }
+
+  function renderNext(games) {
+    var g = pickNext(games), html = '';
+    if (g) {
+      var side = function (team, runs) {
+        var c = Card.colours(team);
+        return '<div style="background:' + c.back + ';color:' + c.text + '">' + logo(team) + '<span>' + esc(team) + (hasRuns(g) ? ' <b>' + esc(runs) + '</b>' : '') + '</span></div>';
+      };
+      html = '<h2 class="count">' + esc(countLine(g, games)) + '</h2>' +
+        '<div class="duel">' + side(g.homeTeam, g.homeRuns) + '<span class="sr">' + (hasRuns(g) ? ', ' : ' versus ') + '</span>' + side(g.awayTeam, g.awayRuns) + '<i></i></div>' +
+        '<p>' + esc(g.group) + (g.status === 'not_started' ? ', ' + esc((g.note || g.scoreLine)) : '') + '<br>' + esc(g.ground) + '</p>' +
+        '<button data-game="' + esc(g.gameId) + '">' + (g.status === 'in_progress' ? 'Follow live' : g.status === 'completed' ? 'See scorecard' : 'Open game') +
+        '<span class="sr">, ' + esc(g.homeTeam + ' versus ' + g.awayTeam) + '</span></button>';
+    }
+    $('next').classList.toggle('hidden', !g);
+    if (html === shownNext) return;
+    shownNext = html;
+    swap($('nextBody'), html);
+  }
+
+  // Replaces a block without losing the keyboard's place in it.
+  function swap(box, html) {
+    var at = box.contains(document.activeElement) && document.activeElement.getAttribute('data-game');
+    box.innerHTML = html;
+    var back = at && box.querySelector('[data-game="' + CSS.escape(at) + '"]');
+    if (back) back.focus({ preventScroll: true });
+  }
+
+  function rowHtml(g) {
+    var over = g.status === 'completed', runs = hasRuns(g);
+    if (g.ready === false) {
+      return '<li><div class="row"><b>' + esc(g.round || 'Game') + '</b><br>Teams to be decided<p class="meta">' + esc((g.note || g.scoreLine) + ', ' + g.ground) + '</p></div></li>';
+    }
+    var side = function (team, n, other) {
+      var lost = over && runs && Number(n) < Number(other);
+      return '<span class="side1' + (lost ? ' lost' : '') + '">' + logo(team) + '<span>' + esc(team) + '</span>' + (runs ? '<b>' + esc(n) + '</b>' : '') + '</span>';
+    };
+    var tag = g.status === 'in_progress' ? '<span class="live">' + (REAL ? 'Live' : esc(g.scoreLine)) + '</span><span class="sr">, </span> ' : over ? '<b>' + esc((g.note || g.scoreLine)) + '</b>, ' : esc((g.note || g.scoreLine)) + ', ';
+    return '<li><button class="row" data-game="' + esc(g.gameId) + '">' + side(g.homeTeam, g.homeRuns, g.awayRuns) +
+      '<span class="sr">' + (runs ? ', ' : ' versus ') + '</span>' + side(g.awayTeam, g.awayRuns, g.homeRuns) +
+      '<span class="sr">. </span><span class="info meta">' + tag + esc(g.ground) + '</span></button></li>';
+  }
+
+  function listHtml(games) {
+    var days = [], html = '', ahead = games.some(function (g) { return !g.past; });
+    games.forEach(function (g) {
+      var k = g.group || g.ground, d = days[days.length - 1];
+      if (!d || d.name !== k) days.push(d = { name: k, past: !!g.past, games: [] });
+      d.games.push(g);
+    });
+    var results = false;
+    days.forEach(function (d) {
+      if (d.past && !results) { results = true; if (ahead) html += '<h2 id="results">Results</h2>'; }
+      html += '<section><h3 class="day">' + esc(d.name) + '</h3><ul class="games" role="list">' + d.games.map(rowHtml).join('') + '</ul></section>';
+    });
+    return html;
+  }
+
+  function live(g) { return REAL && g.status === 'in_progress'; }
+  function renderList() {
+    var all = Feed.getGames(), games = REAL ? followed(all) : all;
+    games = games.filter(live).concat(games.filter(function (g) { return !live(g); }));
+    if (REAL) {
+      setText('listH', games.length && games.every(function (g) { return g.past; }) ? 'Results' : 'The draw');
+      setText('listStatus', Feed.listState() === null ? 'Loading games from PlayHQ…'
+        : Feed.listState() ? 'Times are Ballarat time. Scores come from PlayHQ and may be a few minutes old.'
+        : 'Could not reach PlayHQ. Trying again in a minute.');
+      $('follow').classList.toggle('hidden', !all.length);
+      renderNext(games);
+      renderHear(games);
+    }
+    var html = listHtml(games);
+    if (html === shownList) return; // rebuilding would throw a screen reader off its place
+    shownList = html;
+    swap($('gameList'), html);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-game]');
+    if (btn) openGame(btn.getAttribute('data-game'));
+  });
+
+  $('states').innerHTML = STATES.map(function (s) {
+    return '<label><input type="radio" name="follow" value="' + s[0] + '"' + (s[0] === follow ? ' checked' : '') + ' aria-label="' + s[2] + (s[1] !== s[2] && s[0] ? ', ' + s[1] : '') + '">' +
+      (s[0] ? logo(s[0]) : '<span class="all"></span>') + '<span>' + s[1] + '</span></label>';
+  }).join('');
+  $('states').addEventListener('change', function (e) {
+    follow = e.target.value;
+    try { localStorage.setItem('bc-listen-follow', follow); } catch (err) {}
+    stopHearing();
+    renderList();
+    var n = Feed.getGames().filter(function (g) { return g.ready && (!follow || plays(g, follow)); }).length;
+    setText('followStatus', 'Showing ' + n + ' game' + (n === 1 ? '' : 's') + (follow ? ' for ' + follow + ', and any finals still to be decided' : '') + '.');
+  });
+
+  // Reads out one day's games in the phone voice.
+  var hearing = false, hearText = '', hearLabel = '';
+  function dayText(games) {
+    return games[0].group + '. ' + games.map(function (g) {
+      if (!g.ready) return (g.round || 'Game') + ', teams to be decided, ' + (g.note || g.scoreLine) + ', at ' + g.ground;
+      var who = hasRuns(g) ? g.homeTeam + ' ' + g.homeRuns + ', ' + g.awayTeam + ' ' + g.awayRuns : g.homeTeam + ' versus ' + g.awayTeam;
+      return who + ', ' + (g.note || g.scoreLine) + ', at ' + g.ground;
+    }).join('. ') + '.';
+  }
+  function renderHear(games) {
+    var ahead = games.filter(function (g) { return !g.past && g.date; });
+    var day = ahead.filter(function (g) { return g.date === ahead[0].date; });
+    hearText = day.length ? dayText(day) : '';
+    var n = day.length ? daysAway(day[0].date) : 0;
+    hearLabel = n <= 0 ? 'Hear today’s games' : n === 1 ? 'Hear tomorrow’s games' : 'Hear ' + (day.length ? day[0].group : '');
+    $('hearBtn').classList.toggle('hidden', !day.length || !window.speechSynthesis);
+    setText('hearBtn', hearing ? 'Stop' : hearLabel);
+  }
+  function stopHearing() {
+    if (!hearing) return;
+    hearing = false;
+    tts.cancel();
+    setText('hearBtn', hearLabel);
+  }
+  $('hearBtn').addEventListener('click', function () {
+    if (hearing) { stopHearing(); return; }
+    hearing = true;
+    setText('hearBtn', 'Stop');
+    tts.speak(hearText, function () { hearing = false; setText('hearBtn', hearLabel); });
+  });
+
   function openGame(gameId) {
+    stopHearing();
     stopListening();
     music.load('music/');
     currentId = gameId;
@@ -718,7 +905,7 @@
   // ===== Boot =====
   setupOwnMusic();
   if (REAL) {
-    $('listH').textContent = 'Games and results';
+    $('listH').textContent = 'The draw';
   }
   renderList();
   startPolling();

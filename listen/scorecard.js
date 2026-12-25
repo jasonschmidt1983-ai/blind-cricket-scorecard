@@ -10,21 +10,21 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // Team colours as in the scorer, with a brighter Queensland maroon: background, text on it, ring.
+  // Colours to suit the state logos: background, text on it, ring, logo file. ACT royal blue is Jason's call.
   var COLOURS = [
-    [/^(ACT)/i, '#002855', '#FFFFFF', '#FFC72C'],
-    [/^(NSW|New South)/i, '#3B5BDB', '#FFFFFF', '#F5C542'],
-    [/^(QLD|Queensland)/i, '#7A1A28', '#FFFFFF', '#FFC72C'],
-    [/^(SA\b|South Aus)/i, '#B3122A', '#FFFFFF', '#F4F1EA'],
+    [/^(ACT)/i, '#1243A8', '#FFFFFF', '#FFC72C', 'act'],
+    [/^(NSW|New South)/i, '#8CCBEF', '#002855', '#002855', 'nsw'],
+    [/^(QLD|Queensland)/i, '#7A1A28', '#FFFFFF', '#FFC72C', 'qld'],
+    [/^(SA\b|South Aus)/i, '#B3122A', '#FFFFFF', '#F4F1EA', 'sa'],
     [/^(TAS)/i, '#1F4D2B', '#FFFFFF', '#E9B824'],
-    [/^(VIC)/i, '#17284F', '#FFFFFF', '#FFFFFF'],
-    [/^(WA\b|Western)/i, '#E8751A', '#1A1A1A', '#1A1A1A']
+    [/^(VIC)/i, '#17284F', '#FFFFFF', '#FFFFFF', 'vic'],
+    [/^(WA\b|Western)/i, '#FFD21F', '#1A1A1A', '#1A1A1A', 'wa']
   ];
   function colours(team) {
     var c = COLOURS.filter(function (x) { return x[0].test(team || ''); })[0] || [null, '#3A4252', '#FFFFFF', '#FFC72C'];
-    var pale = c[2] !== '#FFFFFF'; // Western Australia's orange
+    var pale = c[2] !== '#FFFFFF'; // New South Wales and Western Australia
     // num: large text on the team colour. pop: numbers on white.
-    return { back: c[1], text: c[2], bar: c[3], num: c[1] === '#3B5BDB' ? c[2] : c[3], pop: pale ? c[2] : c[1], track: pale ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)' };
+    return { back: c[1], text: c[2], bar: c[3], num: c[3], logo: c[4] ? 'img/logo-' + c[4] + '.webp' : '', pop: pale ? c[2] : c[1], track: pale ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.5)' };
   }
 
   function esc(s) {

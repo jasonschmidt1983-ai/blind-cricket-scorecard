@@ -150,15 +150,20 @@
     return ahead.concat(past).map(function (g) {
       var teams = homeFirst(g.teams), s = g.schedule || {};
       var status = g.status === 'FINAL' || g.status === 'ABANDONED' ? 'completed' : g.status === 'UPCOMING' ? 'not_started' : 'in_progress';
-      var line = 'Starts ' + timeLabel(s.time);
-      if (g.status === 'ABANDONED') line = 'Match abandoned';
+      var line = status === 'in_progress' ? 'In play' : 'Starts ' + timeLabel(s.time);
+      var note = line.replace('Starts ', ''); // the short version, for the list on screen
+      if (g.status === 'ABANDONED') line = note = 'Match abandoned';
       else if (g.status === 'FINAL') {
-        line = resultFrom(teams) + '. ' + teams.map(function (t) { return shortTeam(t.name) + ' ' + (t.scoreTotal == null ? 'no score' : t.scoreTotal); }).join(', ');
+        note = resultFrom(teams);
+        line = note + '. ' + teams.map(function (t) { return shortTeam(t.name) + ' ' + (t.scoreTotal == null ? 'no score' : t.scoreTotal); }).join(', ');
       }
       return {
         gameId: g.id, homeTeam: shortTeam((teams[0] || {}).name), awayTeam: shortTeam((teams[1] || {}).name),
         ground: g.ground || 'Ground to be confirmed', group: dayLabel(s.date), round: g.round || '',
-        ready: teams.length === 2, status: status, scoreLine: line, available: true
+        // Runs stay on the list once a game ends. PlayHQ's list has no wickets.
+        homeRuns: (teams[0] || {}).scoreTotal, awayRuns: (teams[1] || {}).scoreTotal,
+        date: s.date || '', time: s.time || '', past: !!s.date && s.date < today,
+        ready: teams.length === 2, status: status, scoreLine: line, note: note, available: true
       };
     });
   }
