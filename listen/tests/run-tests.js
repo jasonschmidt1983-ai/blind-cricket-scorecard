@@ -142,9 +142,11 @@ const quiet = { talk: false };
   eq('end of over: team, score, overs and Bruce on the chase', clipsOf(eEv, quiet).slice(-7).join(' '), 'r/new-south-wales r/94 r/for-3 r/after-12-overs | b/need-55 b/from-48-balls');
   eq('nothing left for the phone voice', phoneOf(eEv), '');
   const early = Engine.diffEvent(chaseState({ runs: 10, balls: 11 }), chaseState({ runs: 11, balls: 12 }));
-  eq('a chase beyond the recordings is still spoken', phoneOf(early), 'NSW need 138 from 108 balls.');
+  eq('a big chase is Russo, not the phone voice', clipsOf(early, quiet).slice(-6).join(' ') + phoneOf(early), '| r/need r/138 r/from r/108 r/balls');
+  const huge = Engine.diffEvent(chaseState({ runs: 10, balls: 11, target: 300 }), chaseState({ runs: 11, balls: 12, target: 300 }));
+  eq('a chase beyond the recordings is still spoken', phoneOf(huge), 'NSW need 289 from 108 balls.');
   const bEv = Engine.diffEvent(state(), state({ status: 'innings_break', runs: 148, wickets: 8, balls: 120, target: 149, inningsSummary: 'x' }));
-  eq('break: the target is always spoken', phoneOf(bEv), 'NSW need 149 to win.');
+  eq('break: the target is always spoken', clipsOf(bEv).slice(-4).join(' ') + phoneOf(bEv), 'r/new-south-wales r/need r/149 r/to-win');
   check('a short target is all Bruce', clipsOf(Engine.diffEvent(state(), state({ status: 'innings_break', runs: 80, target: 81, inningsSummary: 'x' }))).slice(-2).join(' ') === 'b/need-81 b/to-win');
   const odd = Engine.diffEvent(state({ inningsNumber: 2 }), state({ status: 'completed', inningsNumber: 2, battingTeam: 'NSW', runs: 136, wickets: 9, resultText: 'ACT won by 12 runs' }));
   eq('an unusual result is all phone voice', phoneOf(odd), odd.text);
@@ -160,6 +162,7 @@ const quiet = { talk: false };
   const add = (ev, o) => clipsOf(ev, o).forEach(k => used.add(k));
   for (let r = 0; r <= 260; r++) add({ type: 'score', summary: state({ runs: r, wickets: r % 11, balls: (r % 20 + 1) * 6 }) });
   for (let n = 1; n <= 100; n++) { add({ type: 'endOfOver', summary: chaseState({ runs: 149 - n, balls: 60 + n % 60 }) }); add({ type: 'break', summary: state({ target: n }) }); }
+  for (let n = 101; n <= 260; n++) { add({ type: 'break', summary: state({ target: n }) }); add({ type: 'endOfOver', summary: chaseState({ target: 260, runs: 260 - n, balls: 120 - (n % 119 + 2) }) }); }
   for (const [n, b] of [[50, 18], [5, 30], [14, 12]]) add({ type: 'endOfOver', summary: chaseState({ runs: 149 - n, balls: 120 - b }) });
   add({ type: 'welcome', summary: state({ target: null }) }, { late: true });
   for (const t of ['Victoria women won. ACT 9 for 1, Victoria women 10 for 0', 'Match tied']) add({ type: 'result', text: 'Result: ' + t + '.', summary: state({ resultText: t }) });

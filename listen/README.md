@@ -95,13 +95,14 @@ and the runs needed. Example:
 
 > Russo: "Four!" Bruce: "Beauty! They'll take that." Russo: "44, for 2."
 
+- Russo reads chases over 100 runs or 60 balls, and targets over 100, from
+  his score numbers. Bruce does the rest.
 - Bruce only says what the score proves. PlayHQ doesn't say how a shot was
   played, so he never describes one.
 - **Settings, Sound, Voice**: the pair, the pair without comments, or the phone
   voice only. Saved on the device. The speaking speed slider changes them all.
 - **The phone voice says, as its own line at the end:** who is out, who made
-  fifty or a hundred, and numbers not yet recorded (chases over 100 runs or
-  60 balls, targets over 100).
+  fifty or a hundred, and chases or targets over 260.
 - **The phone voice reads the whole line for:** scores over 260, unusual
   results (forfeit, super over, rain-adjusted), teams with no recording, and
   any line whose recordings don't arrive within 2.5 seconds.
@@ -112,8 +113,7 @@ Made on 24 December 2026 with ElevenLabs, model `eleven_v4`, on the free plan:
 non-commercial use, credit required (the credit is in Settings). Voices:
 "Russo - Dramatic Australian TV" and "Aussie Bruce". No player names were sent.
 
-**Still to record:** Bruce's "need 101" to "need 260" and "from 61 balls" to
-"from 120 balls". Add the files, then raise `MAX_NEED` and `MAX_BALLS`.
+Russo's "need", "from", "balls" and "to win" were added on 26 December 2026.
 
 The scorer app still uses Scotty (`voice.js` in the main folder). Nothing in
 listen mode changes it.

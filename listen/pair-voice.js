@@ -7,9 +7,9 @@
  *
  *   - Bruce only says what the score proves. PlayHQ does not say how a shot
  *     was played, so he never describes one.
- *   - The phone voice says player names, and anything not yet recorded
- *     (chases over 100 runs or 60 balls, unusual results), as its own line
- *     at the end. No fact is dropped because a recording is missing.
+ *   - Russo reads chases over 100 runs or 60 balls, from his score numbers.
+ *   - The phone voice says player names, and anything not recorded (unusual
+ *     results), as its own line at the end. No fact is dropped because a recording is missing.
  *   - If a recording doesn't arrive in time, the phone voice reads the
  *     whole line.
  */
@@ -65,11 +65,12 @@
     return clips.concat('r/after-' + overs + (overs === 1 ? '-over' : '-overs'));
   }
 
-  // Bruce on the chase, or the phone voice for numbers he hasn't recorded.
+  // Bruce on the chase, or Russo for numbers Bruce hasn't recorded.
   function chase(s, talk) {
     var need = s.target ? s.target - s.runs : 0, balls = s.oversPerInnings * 6 - s.balls;
     if (!(need > 0 && balls > 0)) return { clips: [], tts: '' };
     if (need > MAX_NEED || balls > MAX_BALLS) {
+      if (need <= MAX_RUNS && balls > 1) return { clips: ['|', 'r/need', 'r/' + need, 'r/from', 'r/' + balls, 'r/balls'], tts: '' };
       return { clips: [], tts: s.battingTeam + ' need ' + need + ' from ' + balls + ' balls.' };
     }
     var line = [];
@@ -82,8 +83,8 @@
   // "Victoria need 143 to win": the full target, at the innings break.
   function target(s, team) {
     if (!s.target) return { clips: [], tts: '' };
-    if (s.target > MAX_NEED || !teamClip(team)) return { clips: [], tts: team + ' need ' + s.target + ' to win.' };
-    return { clips: ['|', teamClip(team), 'b/need-' + s.target, 'b/to-win'], tts: '' };
+    if (s.target > MAX_RUNS || !teamClip(team)) return { clips: [], tts: team + ' need ' + s.target + ' to win.' };
+    return { clips: ['|', teamClip(team)].concat(s.target > MAX_NEED ? ['r/need', 'r/' + s.target, 'r/to-win'] : ['b/need-' + s.target, 'b/to-win']), tts: '' };
   }
 
   // "Queensland won. ACT 87 for 3, Queensland 88 for 4", or null if any
