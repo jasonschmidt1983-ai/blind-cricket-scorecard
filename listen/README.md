@@ -130,7 +130,14 @@ carries on under the commentators. It always fades out for the phone voice.
 - The title delays the first word by about 4.6 seconds, a four by 1.5, a six
   by 3.3, a wicket by 2.2 and the end of an over by 0.9. "No music" removes this.
 
-All of it is original. Don't add a broadcaster's theme or any other recording
+**My opening music (hidden):** open the page once with `?mymusic=1` to show a file
+picker in Settings, Sound. The chosen file replaces the title when listening
+starts, for up to 6 seconds. It stays in that browser's storage: it is never
+uploaded, shared or put in this repo. We don't own the rights to music added this
+way, so it is for private listening only. `?mymusic=0` hides the picker and
+deletes the file.
+
+All the music in this repo is original. Don't add a broadcaster's theme or any other recording
 without written permission recorded here. It was rendered from CC0 (public domain) recordings:
 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) for the
 orchestra and [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums)

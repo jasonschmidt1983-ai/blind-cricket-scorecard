@@ -36,6 +36,8 @@
 
   .top svg{width:26px;height:26px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;vertical-align:-6px;margin-right:8px}
   .top button:hover{text-decoration-thickness:3px}
+  input[type=file]{font:inherit;width:100%;min-height:56px;padding:10px;border:2px solid var(--bs);border-radius:8px;color:var(--t);background:var(--s)}
+  input[type=file]::file-selector-button{font:inherit;min-height:32px;margin-right:12px}
   .panel h2{margin-bottom:12px;font:800 1.4rem/1.2 var(--big)}.panel a{color:inherit}
   .panel fieldset .choice,.panel .cols .choice{display:flex;margin:4px 0}.panel .meta{margin-top:8px}.panel .meta+.choice{margin-top:16px}
   .panel .cols>div+div{margin-top:24px;padding-top:24px;border-top:2px solid var(--b)}
@@ -203,6 +205,13 @@
         <option value="off">No music</option>
       </select>
       <p class="meta" id="musicNote">TV sound plays music before and quietly under each call. Choose No music if it makes speech harder to follow, or to hear the score sooner.</p>
+      <div id="ownMusic" class="hidden">
+        <label for="ownFile">My opening music</label>
+        <input type="file" id="ownFile" accept="audio/*,.mp3" aria-describedby="ownNote">
+        <p class="meta" id="ownStatus" role="status">No file chosen. The page uses its own title.</p>
+        <button id="ownRemove" class="hidden">Remove my music</button>
+        <p class="meta" id="ownNote">Plays the first 6 seconds when you tap Listen. The file stays on this device and is never uploaded or shared. Blind Cricket ACT does not own the rights to music you add here. For your own private listening only.</p>
+      </div>
       <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia, jokes or fake ads)</label>
       <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
       <p class="meta">These are computer-made voices from <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
@@ -334,7 +343,7 @@
   var titled = {};
   function itemForEvent(ev) {
     var item = {
-      text: ev.text, cue: TV.cueFor(ev),
+      text: ev.text, cue: ev.type === 'welcome' ? music.openingCue() : TV.cueFor(ev),
       segments: Pair.segmentsForEvent(ev, { talk: $('voiceSel').value === 'pair', late: !!AGE_NOTE })
     };
     if ($('voiceSel').value !== 'device') pairPlayer.prepare(item.segments); // loads while the sting plays
@@ -600,6 +609,66 @@
     try { localStorage.setItem('bc-listen-music', e.target.value); } catch (err) {}
     if (e.target.value === 'off') music.stop(0.3); else music.load('music/');
   });
+  // ===== My opening music: hidden, on this device only =====
+  // ?mymusic=1 shows it on this device, ?mymusic=0 hides it and deletes the file.
+  // The file goes into this browser's own storage. Nothing here sends it anywhere.
+  function ownStore(mode, run) {
+    return new Promise(function (ok, no) {
+      var open = indexedDB.open('bc-own-music', 1);
+      open.onupgradeneeded = function () { open.result.createObjectStore('files'); };
+      open.onerror = function () { no(open.error); };
+      open.onsuccess = function () {
+        var tx = open.result.transaction('files', mode), req = run(tx.objectStore('files'));
+        tx.oncomplete = function () { open.result.close(); ok(req.result); };
+        tx.onerror = tx.onabort = function () { open.result.close(); no(tx.error); };
+      };
+    });
+  }
+  function useOwn(data, name) {
+    return new Promise(function (ok, no) {
+      var job = getCtx().decodeAudioData(data.slice(0), function (buf) {
+        music.setOwn(buf);
+        setText('ownStatus', 'Using ' + name + ' on this device.');
+        $('ownRemove').classList.remove('hidden');
+        ok();
+      }, no);
+      if (job && job.catch) job.catch(no);
+    });
+  }
+  function removeOwn() {
+    music.setOwn(null);
+    $('ownFile').value = '';
+    $('ownRemove').classList.add('hidden');
+    return ownStore('readwrite', function (s) { return s.delete('opening'); }).then(function () {
+      setText('ownStatus', 'Removed. The page uses its own title.');
+    }, function () { setText('ownStatus', 'Could not remove the file. Try again.'); });
+  }
+  function setupOwnMusic() {
+    var flag = params.get('mymusic'), on = false;
+    try {
+      if (flag === '1') localStorage.setItem('bc-own-music', '1');
+      if (flag === '0') { localStorage.removeItem('bc-own-music'); removeOwn(); }
+      on = localStorage.getItem('bc-own-music') === '1';
+    } catch (e) {}
+    if (!on) return;
+    $('ownMusic').classList.remove('hidden');
+    ownStore('readonly', function (s) { return s.get('opening'); }).then(function (f) { if (f) return useOwn(f.data, f.name); }).catch(function () {
+      setText('ownStatus', 'Could not load your music. Choose the file again.');
+    });
+  }
+  $('ownFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    file.arrayBuffer().then(function (data) {
+      return useOwn(data, file.name).then(function () {
+        return ownStore('readwrite', function (s) { return s.put({ name: file.name, data: data }, 'opening'); }).catch(function () {
+          setText('ownStatus', 'Using ' + file.name + ' for now. This browser would not save it for next time.');
+        });
+      });
+    }).catch(function () { setText('ownStatus', 'That file would not play. Try an MP3.'); });
+  });
+  $('ownRemove').addEventListener('click', function () { removeOwn(); $('ownFile').focus(); });
+
   $('justScores').addEventListener('change', function (e) {
     if (e.target.checked) filler.stopFiller();
   });
@@ -647,6 +716,7 @@
   applyDisplay();
 
   // ===== Boot =====
+  setupOwnMusic();
   if (REAL) {
     $('listH').textContent = 'Games and results';
   }
