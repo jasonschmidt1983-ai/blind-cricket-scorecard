@@ -6,8 +6,7 @@
  * fades out for the phone voice, whose loudness the page can't control.
  * If anything fails to load or audio is blocked, the voice speaks at once.
  *
- * Original music, played by CC0 instrument recordings, except start.mp3
- * (see README.md).
+ * Original music, played by CC0 instrument recordings (see README.md).
  */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
@@ -18,7 +17,6 @@
   // Seconds from the start of the file: when the voice comes in, and when
   // the bed joins on the beat. Set by the render, so change them together.
   var CUES = {
-    start: { voice: 4.35, bed: 4.8 },
     title: { voice: 4.56, bed: 5.044 },
     four: { voice: 1.47, bed: 2.622 },
     six: { voice: 3.27, bed: 2.922 },
@@ -35,8 +33,7 @@
     if (ev.type === 'four' || ev.type === 'six' || ev.type === 'wicket') return ev.type;
     if (ev.type === 'endOfOver') return ev.boundary === 6 ? 'six' : ev.boundary === 4 ? 'four' : 'over';
     if (ev.type === 'secondInnings') return 'over';
-    if (ev.type === 'welcome') return 'start';
-    return { milestone: 1, result: 1, break: 1 }[ev.type] ? 'title' : null;
+    return { welcome: 1, milestone: 1, result: 1, break: 1 }[ev.type] ? 'title' : null;
   }
 
   // deps: ctx() returns an AudioContext; mode() returns 'full', 'stings' or 'off'.
