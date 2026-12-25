@@ -47,6 +47,13 @@ const raw = (status, periods, oa = null, ov = null) => ({
       assert.equal(calls.at(-1).opts.headers['x-api-key'], 'not-a-real-key');
       assert.ok(!(body + JSON.stringify([...res.headers])).includes('not-a-real-key'));
     },
+    async 'worker answers the club website and the old address, no other site'() {
+      upstream[sumPath] = { data: raw('UPCOMING', []) };
+      const ask = async (origin, e = env) => (await worker.fetch(new Request(`https://proxy.test/games/${GAME}/summary`, { headers: { origin } }), e)).headers.get('access-control-allow-origin');
+      for (const o of ['https://blindcricket.com.au', 'https://www.blindcricket.com.au', 'https://jasonschmidt1983-ai.github.io']) assert.equal(await ask(o), o);
+      assert.notEqual(await ask('https://elsewhere.example'), 'https://elsewhere.example');
+      assert.equal(await ask('https://one.example', { ...env, ALLOW_ORIGIN: 'https://two.example, https://one.example' }), 'https://one.example');
+    },
     async 'worker refuses other grades, bad ids, other paths, writes and a missing key'() {
       upstream[sumPath] = { data: { ...raw('FINAL', []), gradeId: 'someone-else' } };
       assert.equal((await hit(`/games/${GAME}/summary`)).status, 404);

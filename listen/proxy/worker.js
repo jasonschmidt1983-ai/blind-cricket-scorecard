@@ -13,7 +13,8 @@
  */
 
 const API = 'https://api.playhq.com';
-const SITE = 'https://jasonschmidt1983-ai.github.io';
+// Pages allowed to read the scores. Override with ALLOW_ORIGIN (comma separated).
+const SITES = 'https://blindcricket.com.au,https://www.blindcricket.com.au,https://jasonschmidt1983-ai.github.io';
 // NCIC Summer 2026/27: Blind & Low Vision (Mixed), Blind and Low Vision (Women).
 // New IDs each season. Override with GRADE_IDS (comma separated).
 const GRADES = '88e25a20-db12-4b9c-940b-d21ee4e5641d,8f7e6e4d-c953-45b8-9dab-772d40b6e9bb';
@@ -26,7 +27,9 @@ const BOWL_STATS = ['OVERS', 'RUNS', 'WICKETS'];
 
 export default {
   async fetch(request, env) {
-    const cors = { 'access-control-allow-origin': env.ALLOW_ORIGIN || SITE, vary: 'origin' };
+    const sites = (env.ALLOW_ORIGIN || SITES).split(',').map((s) => s.trim());
+    const from = request.headers.get('origin');
+    const cors = { 'access-control-allow-origin': sites.includes(from) ? from : sites[0], vary: 'origin' };
     const reply = (obj, status = 200, seconds = 0) => new Response(JSON.stringify(obj), {
       status,
       headers: { ...cors, 'content-type': 'application/json', 'cache-control': seconds ? `public, max-age=${seconds}` : 'no-store' }
