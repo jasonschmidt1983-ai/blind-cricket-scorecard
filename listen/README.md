@@ -127,8 +127,8 @@ listen mode changes it.
   the next day. PlayHQ's list gives runs only, so wickets are on the scorecard.
 - **Hear today's games** reads one day of the draw in the phone voice.
 - State logos (`img/logo-*.webp`) are the ones PlayHQ holds for each state
-  association. They belong to those associations. Written permission is not
-  recorded here yet.
+  association. They belong to those associations. The project owner reports
+  permission was given by phone (recorded 25 December 2026). Not yet in writing.
 
 ## Music: "Summer of Cricket"
 
