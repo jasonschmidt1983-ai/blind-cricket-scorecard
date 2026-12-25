@@ -14,7 +14,7 @@ new code into Cloudflare and deploy.
 - Sends only what the page shows or reads out. Names are sent only for
   players who have batted or bowled, and never for players PlayHQ hides.
 - Asks PlayHQ at most about once a minute per game, however many listen.
-- Only the scorecard's own website can use it from a browser.
+- Only blindcricket.com.au and the scorecard's GitHub address can read it from a browser.
 
 ## Deploy (Cloudflare Workers)
 
@@ -30,7 +30,7 @@ new code into Cloudflare and deploy.
 |---|---|---|
 | `PLAYHQ_API_KEY` | Yes, secret | The key PlayHQ issued |
 | `GRADE_IDS` | No | Comma separated grade IDs. The default is the two NCIC 2026/27 blind and low vision grades. IDs change every season. |
-| `ALLOW_ORIGIN` | No | The website allowed to use the proxy |
+| `ALLOW_ORIGIN` | No | Websites allowed to use the proxy, comma separated. The default is blindcricket.com.au and the scorecard's GitHub address. |
 
 If the key leaks, ask PlayHQ to reissue it and update the secret. The page
 needs no change.

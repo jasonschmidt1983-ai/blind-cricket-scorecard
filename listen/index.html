@@ -3,7 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NCIC blind cricket scores: watch or listen</title>
+<title>NCIC 2027 blind cricket: scores you can hear</title>
+<meta name="description" content="Follow every blind cricket match at the 2027 National Cricket Inclusion Championships in Ballarat. See the scorecard, or tap Listen and hear the scores called. 10 to 15 January.">
+<link rel="canonical" href="https://blindcricket.com.au/scores/">
+<meta name="theme-color" content="#002855">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blind Cricket ACT">
+<meta property="og:title" content="NCIC 2027 blind cricket: scores you can hear">
+<meta property="og:description" content="Follow every blind cricket match at the 2027 National Cricket Inclusion Championships in Ballarat. See the scorecard, or tap Listen and hear the scores called. 10 to 15 January.">
+<meta property="og:url" content="https://blindcricket.com.au/scores/">
+<meta property="og:image" content="https://blindcricket.com.au/scores/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NCIC 2027 blind cricket. Scores you can hear. The logos of the six state teams.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   /* Atkinson Hyperlegible Next: the Braille Institute's low vision typeface, SIL Open Font License (fonts/OFL-atkinson.txt). Headings and scores: Archivo, same licence. */
   @font-face{font-family:Hyperlegible;src:url(fonts/atkinson-hyperlegible-next.woff2) format("woff2");font-weight:200 800;font-display:swap}
@@ -106,6 +119,7 @@
   .side1 b{font:800 1.6rem/1 var(--big);font-stretch:80%}
   .lost{font-weight:400}
   .row p,.info{margin-top:10px}.info{display:block}.info b{font-weight:600;color:var(--t)}
+  #club{display:flex;align-items:center;gap:16px;margin-top:40px;padding-top:20px;border-top:1px solid var(--b)}#club img{border-radius:8px;background:#fff;object-fit:contain}#club a{color:inherit;display:inline-block;padding:4px 0}
   .live{display:inline-block;padding:0 8px;border-radius:4px;background:#B3122A;color:#fff;font-weight:600}
   @media (min-width:800px){
     .duel .logo{width:148px;height:148px}.duel div{font-size:2.6rem;padding:28px 12px 24px}.duel i{width:96px;height:96px;top:54px}
@@ -280,6 +294,7 @@
       <p class="sr" id="followStatus" role="status"></p>
       <button id="hearBtn" class="hidden"></button>
       <div id="gameList"></div>
+      <footer id="club"><img src="img/club-logo.webp" alt="" width="72" height="72"><p>Made by Blind Cricket ACT.<br><a href="https://blindcricket.com.au/">Visit our website</a> or <a href="https://blindcricket.com.au/play-cricket/">find out how to play</a>.</p></footer>
     </section>
   </div>
 
