@@ -105,6 +105,18 @@ function fakePlayer() {
   q.sayScore('Wicket. ACT 10 for 1.');
   eq('score cancels filler instantly', player.cancels, 1);
   eq('score speaks after cancelling filler', player.spoken[2], 'Wicket. ACT 10 for 1.');
+  {
+    const ends = [], q2 = new Engine.SpeechQueue({ play: (i, end) => ends.push(end), cancel() {} });
+    let done = 0;
+    q2.sayFiller('A joke.', () => { done++; });
+    q2.sayScore('Four.');
+    ends[0]();
+    check('a cut-off joke ending late does not end the score', q2.isBusy() && done === 0);
+    ends[1]();
+    q2.sayFiller('Another joke.', () => { done++; });
+    ends[2]();
+    check('filler reports when it has finished', done === 1 && !q2.isBusy());
+  }
   q.sayScore('ACT 12 for 1.');
   q.sayScore('ACT 15 for 1.');
   player.finish();
@@ -245,9 +257,10 @@ console.log('Filler controller');
   const spoken = [];
   let stops = 0;
   const deck = new Filler.FillerDeck(() => 'Recap.');
+  let finish = null;
   const ctl = new Filler.FillerController({
     idleMs: 3000, gapMs: 2000, partPauseMs: 1000, deck,
-    speakFiller: t => { spoken.push(t); return true; },
+    speakFiller: (t, done) => { spoken.push(t); finish = done; return true; },
     stopFiller: () => { stops++; },
     isBusy: () => false,
     enabled: () => true,
@@ -258,6 +271,12 @@ console.log('Filler controller');
   eq('no filler before idle gap', spoken.length, 0);
   advance(1);
   check('filler starts after idle gap', spoken.length >= 1, 'spoken ' + spoken.length);
+  advance(60000);
+  eq('filler waits for its own speech to finish', spoken.length, 1);
+  finish(); advance(1000);
+  eq('trivia answer follows the question after a short pause', spoken.length, 2);
+  finish(); advance(2000);
+  eq('next item follows after the gap', spoken.length, 3);
   const before = spoken.length;
   ctl.notifyScoreChange();
   check('score change stops filler instantly', stops >= 2, 'stops ' + stops);
@@ -309,7 +328,7 @@ console.log('Mock feed integration: ACT v NSW full game');
   check('fifty announced', /Fifty for Roles/.test(joined));
   check('innings break announced', /End of innings\. ACT finished on 148 for 8/.test(joined));
   check('chase required rate announced', /required rate/.test(joined));
-  check('result announced', /Result: ACT won by 12 runs/.test(joined));
+  check('result announced', /Result: ACT won\. ACT 148 for 8, NSW 136 for 9\./.test(joined));
   eq('final state completed', last.status, 'completed');
   eq('final score NSW 136/9', last.runs + '/' + last.wickets, '136/9');
 }

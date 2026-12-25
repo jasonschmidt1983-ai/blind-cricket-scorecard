@@ -121,14 +121,15 @@
    * FillerController: watches for quiet gaps and fills them.
    * Options: idleMs (gap before filler starts), gapMs (pause between
    * filler items), partPauseMs (pause between trivia question and answer),
-   * deck, speakFiller(text)->bool, stopFiller(), isBusy(),
+   * deck, speakFiller(text, done, kind)->bool (done runs when it has been
+   * spoken), stopFiller(), isBusy(),
    * enabled() -> bool (the "just the scores" toggle),
    * timers: { setTimeout, clearTimeout } injectable for tests.
    */
   function FillerController(opts) {
     this.idleMs = opts.idleMs;
     this.gapMs = opts.gapMs;
-    this.partPauseMs = opts.partPauseMs || 4000;
+    this.partPauseMs = opts.partPauseMs || 2500;
     this.deck = opts.deck;
     this.speakFiller = opts.speakFiller;
     this.stopFiller = opts.stopFiller;
@@ -184,20 +185,26 @@
       return;
     }
     var item = this.deck.next();
-    this._speakParts(item.parts, 0);
+    this._speakParts(item.parts, 0, item.kind);
   };
 
-  FillerController.prototype._speakParts = function (parts, i) {
+  FillerController.prototype._speakParts = function (parts, i, kind) {
     if (!this.active || !this.enabled()) return;
     if (i >= parts.length) {
       var self = this;
       this._gapTimer = this.timers.setTimeout(function () { self._playNext(); }, this.gapMs);
       return;
     }
-    var spoken = this.speakFiller(parts[i]);
     var self2 = this;
-    var wait = spoken ? this.partPauseMs + parts[i].length * 55 : 1000;
-    this._partTimer = this.timers.setTimeout(function () { self2._speakParts(parts, i + 1); }, wait);
+    var again = function (n, ms) {
+      if (self2.active) self2._partTimer = self2.timers.setTimeout(function () { self2._speakParts(parts, n, kind); }, ms);
+    };
+    // Pauses count from the end of the speech, so a slow voice or a fast one keeps the same rhythm.
+    var spoken = this.speakFiller(parts[i], function () {
+      if (i + 1 < parts.length) again(i + 1, self2.partPauseMs);
+      else self2._speakParts(parts, i + 1, kind); // starts the gap to the next item
+    }, kind);
+    if (!spoken) again(i, 1000);
   };
 
   FillerController.prototype.start = function () {

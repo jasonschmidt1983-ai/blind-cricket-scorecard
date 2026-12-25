@@ -15,8 +15,9 @@ recaps, fake ads) in quiet gaps. The game page also shows the full scorecard. **
 (team, dark, high contrast) and text size. **Big board** enlarges the
 text and keeps the screen awake.
 
-Practice games are sped up: polls every 4 seconds, filler after about
-25 seconds of quiet. Settings are at the top of
+Practice games are sped up: polls every 4 seconds. They rarely go quiet, so
+the filler plays at the innings break, about 3 minutes in, and stops at the
+result. `?game=act-nsw&at=break` starts just before that break. Settings are at the top of
 the script in `index.html`. PlayHQ games poll once a minute.
 
 Deep link: `index.html?game=act-nsw` opens straight into that game's

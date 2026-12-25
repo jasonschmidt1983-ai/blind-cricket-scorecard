@@ -152,15 +152,19 @@
     this.lastScoreItem = null;
   }
 
-  SpeechQueue.prototype._speakNow = function (item, kind) {
+  SpeechQueue.prototype._speakNow = function (item, kind, done) {
     var self = this;
-    this.current = { item: item, kind: kind };
+    this.current = { item: item, kind: kind, done: done };
     if (kind === 'score') { this.lastScoreText = item.text; this.lastScoreItem = item; }
-    this.player.play(item, function () { self._onEnd(); });
+    var mine = this.current;
+    // Browsers report a cancelled line as finished. Ignore that once a newer line is speaking.
+    this.player.play(item, function () { if (self.current === mine) self._onEnd(); });
   };
 
   SpeechQueue.prototype._onEnd = function () {
+    var done = this.current && this.current.done;
     this.current = null;
+    if (done) done();
     if (this.pendingScore) {
       var p = this.pendingScore;
       this.pendingScore = null;
@@ -183,10 +187,11 @@
     }
   };
 
-  SpeechQueue.prototype.sayFiller = function (item) {
+  // done() runs when the filler finishes by itself, not when a score cuts it off.
+  SpeechQueue.prototype.sayFiller = function (item, done) {
     if (typeof item === 'string') item = { text: item };
     if (this.current || this.pendingScore) return false;
-    this._speakNow(item, 'filler');
+    this._speakNow(item, 'filler', done);
     return true;
   };
 
