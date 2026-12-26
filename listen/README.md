@@ -174,3 +174,10 @@ for the kit. The render script is not in this repo.
   filler stops the instant a score change arrives.
 - Fallback if no key arrives: the community scorecard's spectator mode
   still gives spoken scores for ACT games with a volunteer scorer.
+
+## Watch on YouTube
+
+Each real game and the draw link to Cricket Australia's live streams.
+`WATCH_URL` in `index.html` holds the address. Swap it for the 2027 NCIC
+playlist once Cricket Australia puts one up, or empty it to hide the link.
+Practice games and the big board don't show it.
