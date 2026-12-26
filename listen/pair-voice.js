@@ -174,6 +174,7 @@
     this.audio = { ctx: deps.ctx, buffers: {} };
     this.fetchClip = deps.fetchClip;
     this.waitMs = deps.waitMs || WAIT_MS;
+    this.stuckMs = deps.stuckMs || 3000;
     this.tts = deps.tts;
     this.rate = deps.rate || function () { return 1; };
     this.onText = deps.onText || function () {};
@@ -211,6 +212,8 @@
 
   PairPlayer.prototype.play = function (item, onend) {
     var token = ++this._token, self = this, begun = false;
+    this._text = item.text;
+    this._finish = onend;
     this.onText(item.text);
     function begin(ready) {
       if (begun || token !== self._token) return;
@@ -280,6 +283,7 @@
     var rate = this.rate();
     var t = ctx.currentTime + 0.03;
     var last = null;
+    var sources = [];
     var self = this;
     keys.forEach(function (k) {
       if (k === '|') { t += 0.2; return; }
@@ -295,11 +299,23 @@
       gain.connect(output);
       src.start(t, level.from, level.length);
       self._sources.push(src);
+      sources.push(src);
       last = src;
       t += level.length / rate + 0.03;
     });
     if (!last) { done(); return; }
-    last.onended = function () { if (token === self._token) done(); };
+    var over = false;
+    function end() { if (over || token !== self._token) return; over = true; clearTimeout(limit); done(); }
+    // A call or a locked phone can freeze the recordings. Say the line with the phone voice instead.
+    var limit = setTimeout(function () {
+      if (over || token !== self._token) return;
+      over = true;
+      sources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+      if (ctx.state === 'running') { done(); return; }
+      self.onPart('tts');
+      self.tts.speak(self._text, function () { if (token === self._token) self._finish(); });
+    }, (t - ctx.currentTime) * 1000 + this.stuckMs);
+    last.onended = end;
   };
 
   PairPlayer.prototype.cancel = function () {

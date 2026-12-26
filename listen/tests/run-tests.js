@@ -207,8 +207,25 @@ console.log('Commentary pair: player and fallback');
     check('a missing recording: phone voice reads the whole line', ends.includes('lost') && lost.log.join('|') === 'Whole line.');
     check('a slow connection: phone voice reads the whole line', ends.includes('slow') && slow.log.join('|') === 'Whole line.');
     check('Stop while loading: nothing is spoken', !ends.includes('cut') && !cut.log.length);
-    finishTests();
   }, 80);
+
+  // A phone call pauses the audio, so the recording never reports its end.
+  const frozen = { ...fakeCtx, state: 'interrupted', createBufferSource: () => ({ playbackRate: {}, connect() {}, start() {}, stop() {} }) };
+  const stuck = (state) => {
+    const log = [], tts = { speak(t, onend) { log.push(t); setTimeout(onend, 1); }, cancel() {} };
+    const q = new Engine.SpeechQueue(new Pair.PairPlayer({ ctx: () => ({ ...frozen, state }), fetchClip: () => Promise.resolve({}), tts, stuckMs: 20 }));
+    q.sayScore({ text: 'First score.', segments: [{ clips: ['r/40'] }] });
+    setTimeout(() => q.sayScore({ text: 'Second score.' }), 100);
+    return { log, q };
+  };
+  const call = stuck('interrupted'), glitch = stuck('running'), stopped = stuck('interrupted');
+  setTimeout(() => stopped.q.stopAll(), 150);
+  setTimeout(() => {
+    check('audio frozen by a call: phone voice reads the score, then the next one', call.log.join('|') === 'First score.|Second score.', call.log.join('|'));
+    check('a recording that never ends: the next score is still read', glitch.log.join('|') === 'Second score.' && !glitch.q.isBusy(), glitch.log.join('|'));
+    check('Stop while frozen: nothing is spoken later', !stopped.log.length, stopped.log.join('|'));
+    finishTests();
+  }, 900);
 }
 
 console.log('Filler deck');

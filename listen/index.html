@@ -280,7 +280,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
         <p class="meta" id="ownNote">Plays the first 6 seconds when you tap Listen. The file stays on this device and is never uploaded or shared. Blind Cricket ACT does not own the rights to music you add here. For your own private listening only.</p>
       </div>
       <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia or jokes)</label>
-      <p class="meta">No login and no app. Listen speaks every score change until you tap Stop.</p>
+      <p class="meta">No login and no app. Listen speaks every score change until you tap Stop. Your screen stays on while you listen. If you lock your phone, the scores may stop until you open this page again.</p>
       <p class="meta">These are computer-made voices from <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
     </div>
     </div>
@@ -366,8 +366,12 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       u.rate = parseFloat($('rate').value);
       var v = pickVoice();
       if (v) u.voice = v;
-      u.onend = onend;
-      u.onerror = onend;
+      var over = false;
+      var end = function () { if (over) return; over = true; clearTimeout(limit); onend(); };
+      // Phones sometimes never report the end of a line. Move on, or no later score is heard.
+      var limit = setTimeout(function () { speechSynthesis.cancel(); end(); }, 6000 + text.length * 120 / u.rate);
+      u.onend = end;
+      u.onerror = end;
       speechSynthesis.speak(u);
     },
     cancel: function () { speechSynthesis.cancel(); }
@@ -377,6 +381,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   function getCtx() {
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
+      // Without this, an iPhone's silent switch mutes the recordings but not the phone voice.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       if (AC) audioCtx = new AC();
     }
     if (audioCtx && audioCtx.state !== 'running') audioCtx.resume(); // iPhones also use 'interrupted'
@@ -752,7 +758,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     }
     if (!res.ok || res.summary.status !== 'completed') filler.start();
     if (res.ok || !REAL) setText('feedStatus', AGE_NOTE || 'Live. Score changes will be read aloud.');
-    if ($('tentMode').checked) requestWakeLock();
+    requestWakeLock(); // a locked phone stops the scores
   }
 
   function stopListening() {
@@ -761,14 +767,16 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     document.body.classList.remove('talking');
     filler.stop();
     queue.stopAll();
-    releaseWakeLock();
+    if (!$('tentMode').checked) releaseWakeLock();
     if (current) setText('feedStatus', 'Stopped. Tap Listen to start again.');
   }
 
+  function wantsScreenOn() { return listening || $('tentMode').checked; }
   function requestWakeLock() {
-    if ('wakeLock' in navigator) {
-      navigator.wakeLock.request('screen').then(function (lock) { wakeLock = lock; }).catch(function () {});
-    }
+    if (!('wakeLock' in navigator) || (wakeLock && !wakeLock.released)) return;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      if (wantsScreenOn() && (!wakeLock || wakeLock.released)) wakeLock = lock; else lock.release();
+    }).catch(function () {});
   }
   function releaseWakeLock() {
     if (wakeLock) { wakeLock.release(); wakeLock = null; }
@@ -798,7 +806,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   $('tentMode').addEventListener('change', function (e) {
     document.body.classList.toggle('board', e.target.checked);
     if (e.target.checked) requestWakeLock();
-    if (!e.target.checked) releaseWakeLock();
+    else if (!listening) releaseWakeLock();
   });
   try { $('musicSel').value = localStorage.getItem('bc-listen-music') || 'full'; } catch (e) {}
   if (!$('musicSel').value) $('musicSel').value = 'full';
@@ -875,15 +883,18 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     if (e.target.checked) filler.stopFiller();
   });
 
-  // Pause polling while the page is hidden (except tent mode), then
-  // catch up with one announcement on return.
+  // Pause polling while the page is hidden, unless someone is listening, then
+  // catch up with one announcement on return. Hiding the page drops the
+  // screen lock, and a call or a locked phone pauses the sound.
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && !$('tentMode').checked) {
-      clearInterval(pollTimer); pollTimer = null;
-    } else if (!pollTimer) {
-      poll();
-      startPolling();
+    if (document.hidden) {
+      if (!wantsScreenOn()) { clearInterval(pollTimer); pollTimer = null; }
+      return;
     }
+    if (wantsScreenOn()) requestWakeLock();
+    if (listening) getCtx();
+    poll();
+    startPolling();
   });
 
   // ===== Display settings, kept on this device =====

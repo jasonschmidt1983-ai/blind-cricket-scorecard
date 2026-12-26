@@ -141,6 +141,12 @@ carries on under the commentators. It always fades out for the phone voice.
 - **Settings, Sound, Music**: TV sound, stings only, or no music. Saved on the device.
 - Repeat, and a second tap on Listen for the same game, go straight to the score.
 - If the music hasn't loaded or the phone blocks it, the voice speaks at once.
+- If a call or a locked phone freezes a recording, or a line never reports its
+  end, the page moves on after a few seconds so the next score is still read.
+- The screen stays on while listening. A phone locked by hand can still pause
+  the scores until the page is opened again.
+- iPhones are asked to play the recordings even with the silent switch on.
+  Not yet tested on a real iPhone.
 - The title delays the first word by about 4.6 seconds, a four by 1.5, a six
   by 3.3, a wicket by 2.2 and the end of an over by 0.9. "No music" removes this.
 
