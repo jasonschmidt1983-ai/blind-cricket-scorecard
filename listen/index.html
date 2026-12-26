@@ -179,6 +179,10 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   @media (max-height:460px){.dock{position:static}#listenView{padding-bottom:0}}
 
   .said{padding-top:16px}
+  .watch{margin-top:20px}.watch .meta{margin-top:8px;max-width:65ch}
+  .watch a{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:8px 20px;border:2px solid var(--bs);border-radius:8px;background:var(--s);color:var(--t);font:600 1.1rem/1.2 Hyperlegible,system-ui,sans-serif;text-decoration:none}
+  .watch a:hover{text-decoration:underline;text-underline-offset:4px}
+  .watch svg{width:24px;height:24px;fill:currentColor;flex:none}
   details{border-top:2px solid var(--b);margin:0}
   #card{margin-top:24px}#card h2{padding-bottom:12px;font:800 1.4rem/1.2 var(--big)}#card h2{scroll-margin-top:16px}#card h2:focus{outline:none}#card h2:focus-visible{outline:4px solid var(--focus)}
   .cols>div{min-width:0}
@@ -219,7 +223,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     #hero .side .line{border-color:currentColor}#hero .side b{color:inherit}
   }
   /* Big board: fills a TV or tablet. */
-  .board #card,.board .jump,.board .said{display:none}
+  .board #card,.board .jump,.board .said,.board .watch{display:none}
   .board #listenView{padding-bottom:0}
   .board .dock{position:static}
   .board .top .wrap,.board #hero .wrap{max-width:none;padding-left:4vw;padding-right:4vw}
@@ -297,6 +301,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       <p class="meta" id="listStatus">Practice games with simulated scores. The live page reads PlayHQ.</p>
       <p class="sr" id="followStatus" role="status"></p>
       <button id="hearBtn" class="hidden"></button>
+      <div class="watch hidden"><a target="_blank" rel="noopener" aria-describedby="watchNote1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Watch on YouTube</a>
+        <p class="meta" id="watchNote1">Opens Cricket Australia’s live streams in a new tab. Look for “NCIC B&amp;LV” in the title. The video may be ahead of or behind our scores.</p></div>
       <div id="gameList"></div>
       <footer id="club"><img src="img/club-logo.webp" alt="" width="72" height="72"><p>Made by Blind Cricket ACT.<br><a href="https://blindcricket.com.au/">Visit our website</a> or <a href="https://blindcricket.com.au/play-cricket/">find out how to play</a>.</p></footer>
     </section>
@@ -311,6 +317,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     <div class="wrap under">
       <p class="meta said" id="feedStatus" role="status"></p>
       <p class="said" id="lastSpoken">Tap Listen to hear the scores.</p>
+      <div class="watch hidden"><a target="_blank" rel="noopener" aria-describedby="watchNote2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Watch on YouTube</a>
+        <p class="meta" id="watchNote2">Opens Cricket Australia’s live streams in a new tab. Look for “NCIC B&amp;LV” in the title. The video may be ahead of or behind our scores.</p></div>
       <div id="card"></div>
     </div>
   </section>
@@ -332,6 +340,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   // ===== Configuration =====
   // GO LIVE: put the deployed proxy address here (see proxy/README.md). Empty = practice games.
   var PLAYHQ_PROXY_URL = 'https://playhq-scores.jasonschmidt-1983.workers.dev';
+  // Cricket Australia's live streams. Swap for the 2027 NCIC playlist once it is up. Empty = no link.
+  var WATCH_URL = 'https://www.youtube.com/channel/UC2naOExy27J5Qz3SO-w6xkQ/streams';
   var params = new URLSearchParams(location.search);
   var practice = params.has('demo') || /^[a-z]+-[a-z]+$/.test(params.get('game') || ''); // ?game=act-nsw
   var REAL = !!PLAYHQ_PROXY_URL && !practice;
@@ -932,6 +942,10 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   setupOwnMusic();
   if (REAL) {
     $('listH').textContent = 'The draw';
+    Array.prototype.forEach.call(document.querySelectorAll('.watch'), function (box) {
+      box.classList.toggle('hidden', !WATCH_URL);
+      box.querySelector('a').href = WATCH_URL;
+    });
   }
   renderList();
   startPolling();
