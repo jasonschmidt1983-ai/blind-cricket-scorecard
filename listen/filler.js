@@ -79,7 +79,7 @@
 
   // Trivia with a recorded answer: the first RECORDED in the list. The phone
   // voice reads the rest in full, so a question never changes voice halfway.
-  var RECORDED = 10;
+  var RECORDED = 20;
 
   function shuffled(arr, rng) {
     var a = arr.slice();

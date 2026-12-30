@@ -32,7 +32,7 @@ listen view — this is what the ground/tent QR codes will point to.
   cuts filler off.
 - `pair-voice.js`: Russo and Bruce. Turns an event into recorded phrases
   and plays them. The phone voice covers the rest.
-- `voice/russo`, `voice/bruce`: one MP3 per phrase, 4.6 MB in all. The page
+- `voice/russo`, `voice/bruce`: one MP3 per phrase, 4.8 MB in all. The page
   fetches only the ones a line needs.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
 - `scorecard.js` — draws the ball, ring and the batting and bowling tables.
@@ -115,8 +115,7 @@ non-commercial use, credit required (the credit is in Settings). Voices:
 "Russo - Dramatic Australian TV" and "Aussie Bruce". No player names were sent.
 
 Russo's "need", "from", "balls" and "to win" were added on 26 December 2026.
-The jokes and trivia were added on 31 December 2026. Trivia 11 to 20 have
-Russo's questions but not yet Bruce's answers, so the phone voice reads those.
+The jokes and trivia were added on 31 December 2026.
 
 The scorer app still uses Scotty (`voice.js` in the main folder). Nothing in
 listen mode changes it.
