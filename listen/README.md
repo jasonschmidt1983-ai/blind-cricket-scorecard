@@ -32,15 +32,16 @@ listen view — this is what the ground/tent QR codes will point to.
   cuts filler off.
 - `pair-voice.js`: Russo and Bruce. Turns an event into recorded phrases
   and plays them. The phone voice covers the rest.
-- `voice/russo`, `voice/bruce`: one MP3 per phrase, 3.7 MB in all. The page
+- `voice/russo`, `voice/bruce`: one MP3 per phrase, 4.6 MB in all. The page
   fetches only the ones a line needs.
 - `mock-feed.js` — simulated PlayHQ feed (see mapping below).
 - `scorecard.js` — draws the ball, ring and the batting and bowling tables.
 - `img/ball.webp` — 3D ball rendered in Blender. Plain, no holes: check against a real one.
 - `fonts/` — Atkinson Hyperlegible Next and Archivo, SIL Open Font License.
 - `real-feed.js` — PlayHQ feed: draw, results and scores via the proxy.
-- `filler.js` — trivia, jokes and the gap controller. Fake ads are on hold: in the file, never played.
-  **Draft content: Jason to approve before Ballarat.**
+- `filler.js` — trivia, jokes and the gap controller. Bruce tells the jokes; Russo
+  asks the trivia and Bruce answers. `RECORDED` says how many questions have
+  recorded answers. Fake ads are on hold: in the file, never played.
 - `proxy/` — key proxy (live on Cloudflare) and a script to test one game ID.
 - `tests/run-tests.js`, `tests/real-feed-tests.js` — headless tests, run
   with `node`. No network or key needed.
@@ -114,6 +115,8 @@ non-commercial use, credit required (the credit is in Settings). Voices:
 "Russo - Dramatic Australian TV" and "Aussie Bruce". No player names were sent.
 
 Russo's "need", "from", "balls" and "to win" were added on 26 December 2026.
+The jokes and trivia were added on 31 December 2026. Trivia 11 to 20 have
+Russo's questions but not yet Bruce's answers, so the phone voice reads those.
 
 The scorer app still uses Scotty (`voice.js` in the main folder). Nothing in
 listen mode changes it.

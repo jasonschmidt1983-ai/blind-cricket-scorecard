@@ -168,6 +168,10 @@ const quiet = { talk: false };
   for (const t of ['Victoria women won. ACT 9 for 1, Victoria women 10 for 0', 'Match tied']) add({ type: 'result', text: 'Result: ' + t + '.', summary: state({ resultText: t }) });
   for (const ev of [{ type: 'secondInnings', summary: state() }, { type: 'notStarted', summary: state() }, { type: 'wicket', fell: 2, summary: state() }, { type: 'wicket', fell: 3, summary: state() },
     { type: 'milestone', milestone: 50, summary: state() }, { type: 'milestone', milestone: 100, summary: state() }]) add(ev);
+  // Extras. Questions past Filler.RECORDED are recorded but wait for their answers.
+  Filler.JOKES.forEach((j, i) => used.add('b/joke-' + (i + 1)));
+  Filler.TRIVIA.forEach((t, i) => { used.add('r/quiz-' + (i + 1)); if (i < Filler.RECORDED) used.add('b/answer-' + (i + 1)); });
+  used.add('r/quiz-time');
   used.delete('|');
   const file = k => k.replace('r/', 'russo/').replace('b/', 'bruce/') + '.mp3';
   const missing = [...used].filter(k => !fs.existsSync(dir + file(k)));
@@ -253,6 +257,20 @@ console.log('Filler deck');
   check('recaps interleaved', recaps >= 40, 'recaps ' + recaps);
   eq('rotation is trivia, joke, recap', kinds.slice(0, 4).join(','), 'trivia,joke,recap,trivia');
   check('fake ads stay on hold', !kinds.includes('ad'));
+
+  const clipDeck = new Filler.FillerDeck(() => '', rng), clips = new Set(), whole = [];
+  for (let i = 0; i < 400; i++) {
+    const item = clipDeck.next();
+    (item.clips || []).forEach(c => c.forEach(k => clips.add(k)));
+    if (item.clips) whole.push(item.clips.length === item.parts.length);
+    if (item.kind === 'joke') whole.push(item.clips[0][0] === 'b/joke-' + (Filler.JOKES.indexOf(item.parts[0]) + 1));
+    if (item.kind === 'trivia' && item.clips) whole.push(Filler.TRIVIA[+item.clips[1][0].slice(9) - 1].a === item.parts[1] && item.clips[0][2].slice(7) === item.clips[1][0].slice(9));
+  }
+  clips.delete('|');
+  eq('every joke and recorded question is used', clips.size, 1 + Filler.JOKES.length + 2 * Filler.RECORDED);
+  check('each recording goes with its own words', whole.every(Boolean));
+  const gone = [...clips].filter(k => !require('fs').existsSync(__dirname + '/../voice/' + k.replace('r/', 'russo/').replace('b/', 'bruce/') + '.mp3'));
+  eq('every extras recording exists', gone.join(' '), '');
 }
 
 console.log('Filler controller');

@@ -268,7 +268,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
         <option value="scores">Russo and Bruce, no comments</option>
         <option value="device">Phone voice only</option>
       </select>
-      <p class="meta" id="voiceStatus">Russo gives the score. Bruce adds comments and the runs needed. The phone voice says player names and anything they haven't recorded.</p>
+      <p class="meta" id="voiceStatus">Russo gives the score. Bruce adds comments and the runs needed. They share the jokes and quiz. The phone voice says player names and anything they haven't recorded.</p>
       <label for="musicSel">Music</label>
       <select id="musicSel" aria-describedby="musicNote">
         <option value="full" selected>TV sound</option>
@@ -456,8 +456,10 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
     idleMs: FILLER_IDLE_MS,
     gapMs: FILLER_GAP_MS,
     deck: deck,
-    speakFiller: function (text, done, kind) {
+    speakFiller: function (text, done, kind, clips, nextClips) {
       var item = kind === 'recap' ? itemForEvent(Engine.diffEvent(null, current), true) : { text: text };
+      if (clips) item.segments = [{ clips: clips }];
+      if (nextClips && $('voiceSel').value !== 'device') pairPlayer.prepare([{ clips: nextClips }]); // the answer loads during the question
       return queue.sayFiller(item, done);
     },
     stopFiller: function () { queue.stopFiller(); },
