@@ -131,7 +131,8 @@ listen mode changes it.
 - **Hear today's games** reads one day of the draw in the phone voice.
 - State logos (`img/logo-*.webp`) are the ones PlayHQ holds for each state
   association. They belong to those associations. The project owner reports
-  permission was given by phone (recorded 25 December 2026). Not yet in writing.
+  permission was given by phone (recorded 25 December 2026). On 2 January 2027
+  Jason confirmed it covers every state and came from Cricket Australia.
 
 ## Music: "Summer of Cricket"
 
