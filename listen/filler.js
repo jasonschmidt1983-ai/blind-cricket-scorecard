@@ -135,7 +135,7 @@
    * filler items), partPauseMs (pause between trivia question and answer),
    * deck, speakFiller(text, done, kind, clips, nextClips)->bool (done runs
    * when it has been spoken; clips are its recordings, if any), stopFiller(), isBusy(),
-   * enabled() -> bool (the "just the scores" toggle),
+   * enabled() -> bool (the "Jokes and quiz" setting),
    * timers: { setTimeout, clearTimeout } injectable for tests.
    */
   function FillerController(opts) {

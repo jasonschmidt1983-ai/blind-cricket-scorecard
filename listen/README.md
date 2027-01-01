@@ -9,9 +9,9 @@ Spoken scores for blind cricket, read from PlayHQ. Practice games are at
 Open `index.html` in any browser (double-click works; no server needed).
 Pick a game, tap **Listen**, and the simulated match is read aloud:
 short score lines for runs, fuller calls for wickets, milestones, end
-of over, innings break and result. **Just the scores** is ticked by
-default. Untick it to hear the filler rotation (trivia, jokes and score
-recaps) in quiet gaps. The game page also shows the full scorecard. **Settings**, top right, holds picture and sound. Picture sets the colours
+of over, innings break and result. Trivia, jokes and
+score recaps play at the innings break. **Settings**, **Jokes and quiz** can also
+play them in any quiet gap, or turn them off. The game page also shows the full scorecard. **Settings**, top right, holds picture and sound. Picture sets the colours
 (team, dark, high contrast) and text size. **Big board** enlarges the
 text and keeps the screen awake.
 
