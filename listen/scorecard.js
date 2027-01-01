@@ -14,7 +14,7 @@
   var COLOURS = [
     [/^(ACT)/i, '#1243A8', '#FFFFFF', '#FFC72C', 'act'],
     [/^(NSW|New South)/i, '#8CCBEF', '#002855', '#002855', 'nsw'],
-    [/^(QLD|Queensland)/i, '#7A1A28', '#FFFFFF', '#FFC72C', 'qld'],
+    [/^(QLD|Queensland)/i, '#7A133F', '#FFFFFF', '#FFC72C', 'qld'],
     [/^(SA\b|South Aus)/i, '#B3122A', '#FFFFFF', '#F4F1EA', 'sa'],
     [/^(TAS)/i, '#1F4D2B', '#FFFFFF', '#E9B824'],
     [/^(VIC)/i, '#17284F', '#FFFFFF', '#FFFFFF', 'vic'],
