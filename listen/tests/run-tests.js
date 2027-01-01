@@ -294,13 +294,13 @@ console.log('Filler controller');
   const spoken = [];
   let stops = 0;
   const deck = new Filler.FillerDeck(() => 'Recap.');
-  let finish = null;
+  let finish = null, allowed = true;
   const ctl = new Filler.FillerController({
     idleMs: 3000, gapMs: 2000, partPauseMs: 1000, deck,
     speakFiller: (t, done) => { spoken.push(t); finish = done; return true; },
     stopFiller: () => { stops++; },
     isBusy: () => false,
-    enabled: () => true,
+    enabled: () => allowed,
     timers: fakeTimers
   });
   ctl.start();
@@ -321,6 +321,10 @@ console.log('Filler controller');
   eq('idle clock restarted after score', spoken.length, before);
   advance(1);
   check('filler resumes after new idle gap', spoken.length > before);
+  allowed = false; ctl.notifyBreak(); advance(60000);
+  const quiet = spoken.length;
+  allowed = true; ctl.notifyBreak(); advance(1500);
+  eq('extras turned on during a break start straight away', spoken.length, quiet + 1);
   ctl.stop();
   const afterStop = spoken.length;
   advance(10000);

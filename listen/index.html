@@ -893,6 +893,8 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
 
   $('justScores').addEventListener('change', function (e) {
     if (e.target.checked) filler.stopFiller();
+    else if (current && current.status === 'innings_break') filler.notifyBreak(); // extras start now, not at the next score
+    else filler.notifyActivity();
   });
 
   // Pause polling while the page is hidden, unless someone is listening, then
