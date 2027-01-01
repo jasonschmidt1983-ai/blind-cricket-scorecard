@@ -6,6 +6,11 @@
  * ads are ON HOLD at his direction: kept below, never played. To bring them
  * back, add 'ad' to KINDS once he says so.
  *
+ * Bruce tells the jokes. Russo asks the trivia and Bruce answers, recorded
+ * as voice/russo/quiz-N, voice/bruce/answer-N and voice/bruce/joke-N, where
+ * N is the place in the lists below. Change the words or the order and the
+ * recordings must change too.
+ *
  * FillerDeck rotates categories (trivia, joke, recap) and draws
  * from shuffled bags so nothing repeats until its bag is exhausted.
  * FillerController starts filler after a configurable idle gap (about
@@ -72,6 +77,10 @@
     'Feeling the heat at Ballarat? Try the Portable Shade Tree. Folds flat, grows nowhere, casts shade in theory only.'
   ];
 
+  // Trivia with a recorded answer: the first RECORDED in the list. The phone
+  // voice reads the rest in full, so a question never changes voice halfway.
+  var RECORDED = 20;
+
   function shuffled(arr, rng) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -106,10 +115,14 @@
     var kind = KINDS[this.step % KINDS.length];
     this.step++;
     if (kind === 'trivia') {
-      var t = this.trivia.next();
-      return { kind: 'trivia', parts: ['Trivia time. ' + t.q, t.a] };
+      var t = this.trivia.next(), n = TRIVIA.indexOf(t) + 1;
+      return { kind: 'trivia', parts: ['Trivia time. ' + t.q, t.a],
+        clips: n <= RECORDED ? [['r/quiz-time', '|', 'r/quiz-' + n], ['b/answer-' + n]] : null };
     }
-    if (kind === 'joke') return { kind: 'joke', parts: [this.jokes.next()] };
+    if (kind === 'joke') {
+      var joke = this.jokes.next();
+      return { kind: 'joke', parts: [joke], clips: [['b/joke-' + (JOKES.indexOf(joke) + 1)]] };
+    }
     if (kind === 'ad') return { kind: 'ad', parts: [this.ads.next()] };
     var recap = this.getRecap();
     if (!recap) return this.next();
@@ -120,9 +133,9 @@
    * FillerController: watches for quiet gaps and fills them.
    * Options: idleMs (gap before filler starts), gapMs (pause between
    * filler items), partPauseMs (pause between trivia question and answer),
-   * deck, speakFiller(text, done, kind)->bool (done runs when it has been
-   * spoken), stopFiller(), isBusy(),
-   * enabled() -> bool (the "just the scores" toggle),
+   * deck, speakFiller(text, done, kind, clips, nextClips)->bool (done runs
+   * when it has been spoken; clips are its recordings, if any), stopFiller(), isBusy(),
+   * enabled() -> bool (the "Jokes and quiz" setting),
    * timers: { setTimeout, clearTimeout } injectable for tests.
    */
   function FillerController(opts) {
@@ -184,10 +197,11 @@
       return;
     }
     var item = this.deck.next();
-    this._speakParts(item.parts, 0, item.kind);
+    this._speakParts(item, 0);
   };
 
-  FillerController.prototype._speakParts = function (parts, i, kind) {
+  FillerController.prototype._speakParts = function (item, i) {
+    var parts = item.parts, clips = item.clips || [];
     if (!this.active || !this.enabled()) return;
     if (i >= parts.length) {
       var self = this;
@@ -196,13 +210,13 @@
     }
     var self2 = this;
     var again = function (n, ms) {
-      if (self2.active) self2._partTimer = self2.timers.setTimeout(function () { self2._speakParts(parts, n, kind); }, ms);
+      if (self2.active) self2._partTimer = self2.timers.setTimeout(function () { self2._speakParts(item, n); }, ms);
     };
     // Pauses count from the end of the speech, so a slow voice or a fast one keeps the same rhythm.
     var spoken = this.speakFiller(parts[i], function () {
       if (i + 1 < parts.length) again(i + 1, self2.partPauseMs);
-      else self2._speakParts(parts, i + 1, kind); // starts the gap to the next item
-    }, kind);
+      else self2._speakParts(item, i + 1); // starts the gap to the next item
+    }, item.kind, clips[i], clips[i + 1]);
     if (!spoken) again(i, 1000);
   };
 
@@ -221,6 +235,7 @@
     TRIVIA: TRIVIA,
     JOKES: JOKES,
     FAKE_ADS: FAKE_ADS,
+    RECORDED: RECORDED,
     FillerDeck: FillerDeck,
     FillerController: FillerController
   };

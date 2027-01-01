@@ -268,7 +268,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
         <option value="scores">Russo and Bruce, no comments</option>
         <option value="device">Phone voice only</option>
       </select>
-      <p class="meta" id="voiceStatus">Russo gives the score. Bruce adds comments and the runs needed. The phone voice says player names and anything they haven't recorded.</p>
+      <p class="meta" id="voiceStatus">Russo gives the score. Bruce adds comments and the runs needed. They share the jokes and quiz. The phone voice says player names and anything they haven't recorded.</p>
       <label for="musicSel">Music</label>
       <select id="musicSel" aria-describedby="musicNote">
         <option value="full" selected>TV sound</option>
@@ -283,7 +283,13 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
         <button id="ownRemove" class="hidden">Remove my music</button>
         <p class="meta" id="ownNote">Plays the first 6 seconds when you tap Listen. The file stays on this device and is never uploaded or shared. Blind Cricket ACT does not own the rights to music you add here. For your own private listening only.</p>
       </div>
-      <label class="choice"><input type="checkbox" id="justScores" checked> Just the scores (no trivia or jokes)</label>
+      <label for="extrasSel">Jokes and quiz</label>
+      <select id="extrasSel" aria-describedby="extrasNote">
+        <option value="break" selected>At the innings break</option>
+        <option value="gaps">In any quiet gap</option>
+        <option value="off">Off, just the scores</option>
+      </select>
+      <p class="meta" id="extrasNote">They stop as soon as the score changes.</p>
       <p class="meta">No login and no app. Listen speaks every score change until you tap Stop. Your screen stays on while you listen. If you lock your phone, the scores may stop until you open this page again.</p>
       <p class="meta">These are computer-made voices from <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
     </div>
@@ -349,7 +355,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   var Feed = REAL ? window.RealFeed.create(PLAYHQ_PROXY_URL) : window.MockFeed;
   var POLL_MS = REAL ? 60000 : 4000;           // PlayHQ replies can be up to 5 minutes old anyway
   var FILLER_IDLE_MS = REAL ? 180000 : 25000;
-  var FILLER_GAP_MS = 5000;                    // pause between filler items
+  var FILLER_GAP_MS = REAL ? 20000 : 5000;     // pause between filler items; a real break is long, so spread them out
   var FEED_DOWN_ANNOUNCE_MS = REAL ? 90000 : 12000;
   var AGE_NOTE = REAL ? 'PlayHQ score. It may be a few minutes old.' : '';
 
@@ -450,19 +456,22 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   }
 
   // ===== Filler =====
+  function inBreak() { return !!current && current.status === 'innings_break'; }
   function recapText() { return current && current.status !== 'not_started' ? 'Score recap.' : ''; } // the words come from the score
   var deck = new window.Filler.FillerDeck(recapText);
   var filler = new window.Filler.FillerController({
     idleMs: FILLER_IDLE_MS,
     gapMs: FILLER_GAP_MS,
     deck: deck,
-    speakFiller: function (text, done, kind) {
+    speakFiller: function (text, done, kind, clips, nextClips) {
       var item = kind === 'recap' ? itemForEvent(Engine.diffEvent(null, current), true) : { text: text };
+      if (clips) item.segments = [{ clips: clips }];
+      if (nextClips && $('voiceSel').value !== 'device') pairPlayer.prepare([{ clips: nextClips }]); // the answer loads during the question
       return queue.sayFiller(item, done);
     },
     stopFiller: function () { queue.stopFiller(); },
     isBusy: function () { return queue.isBusy(); },
-    enabled: function () { return !$('justScores').checked; }
+    enabled: function () { var when = $('extrasSel').value; return when === 'gaps' || (when === 'break' && inBreak()); }
   });
 
   // ===== State =====
@@ -767,6 +776,7 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
       updateScoreDisplay(res.summary);
     }
     if (!res.ok || res.summary.status !== 'completed') filler.start();
+    if (res.ok && res.summary.status === 'innings_break') filler.notifyBreak(); // joined during the break
     if (res.ok || !REAL) setText('feedStatus', AGE_NOTE || 'Live. Score changes will be read aloud.');
     requestWakeLock(); // a locked phone stops the scores
   }
@@ -889,8 +899,13 @@ if (location.hostname === 'jasonschmidt1983-ai.github.io') location.replace('htt
   });
   $('ownRemove').addEventListener('click', function () { removeOwn(); $('ownFile').focus(); });
 
-  $('justScores').addEventListener('change', function (e) {
-    if (e.target.checked) filler.stopFiller();
+  try { $('extrasSel').value = localStorage.getItem('bc-listen-extras') || 'break'; } catch (e) {}
+  if (!$('extrasSel').value) $('extrasSel').value = 'break';
+  $('extrasSel').addEventListener('change', function (e) {
+    try { localStorage.setItem('bc-listen-extras', e.target.value); } catch (err) {}
+    if (e.target.value === 'off') filler.stopFiller();
+    else if (inBreak()) filler.notifyBreak(); // extras start now, not at the next score
+    else filler.notifyActivity();
   });
 
   // Pause polling while the page is hidden, unless someone is listening, then
